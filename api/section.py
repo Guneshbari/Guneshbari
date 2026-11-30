@@ -47,14 +47,36 @@ def gql(q):
     return (r or {}).get("data", {}).get("user") if r else None
 
 def streaks(days):
+    """Calculate streaks from unique contribution dates, ignoring future calendar days."""
+    daily = {}
+    for date, count in days:
+        daily[date] = max(daily.get(date, 0), int(count or 0))
+
+    today = dt.datetime.now(dt.timezone.utc).date()
+    dated = sorted(
+        (dt.date.fromisoformat(date), count)
+        for date, count in daily.items()
+        if dt.date.fromisoformat(date) <= today
+    )
+
     best = run = 0
-    for _, c in days:
-        run = run + 1 if c else 0; best = max(best, run)
+    previous = None
+    for date, count in dated:
+        if previous is not None and date != previous + dt.timedelta(days=1):
+            run = 0
+        run = run + 1 if count else 0
+        best = max(best, run)
+        previous = date
+
+    current_day = today
+    if daily.get(today.isoformat(), 0) == 0:
+        current_day -= dt.timedelta(days=1)
+
     cur = 0
-    for i, (_, c) in enumerate(reversed(days)):
-        if c: cur += 1
-        elif i == 0: continue
-        else: break
+    while daily.get(current_day.isoformat(), 0) > 0:
+        cur += 1
+        current_day -= dt.timedelta(days=1)
+
     return best, cur
 
 CAL = "contributionCalendar{totalContributions weeks{contributionDays{date contributionCount}}}"
