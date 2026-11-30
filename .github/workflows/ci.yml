@@ -54,5 +54,18 @@ jobs:
               assert output.startswith("<svg "), query
               assert output.endswith("</svg>"), query
 
-          print("All SVG section smoke tests passed.")
+          today = section.dt.datetime.now(section.dt.timezone.utc).date()
+          streak_days = [
+              ((today - section.dt.timedelta(days=offset)).isoformat(), 1)
+              for offset in range(1, 57)
+          ]
+          streak_days.append((today.isoformat(), 0))
+          streak_days.extend(
+              ((today + section.dt.timedelta(days=offset)).isoformat(), 0)
+              for offset in range(1, 15)
+          )
+          streak_days.append(((today - section.dt.timedelta(days=1)).isoformat(), 0))
+          assert section.streaks(streak_days) == (56, 56)
+
+          print("All SVG section and streak tests passed.")
           PY
