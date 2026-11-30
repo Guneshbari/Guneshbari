@@ -54,7 +54,7 @@ jobs:
               assert output.startswith("<svg "), query
               assert output.endswith("</svg>"), query
 
-          today = section.dt.datetime.now(section.dt.timezone.utc).date()
+          today = section.dt.datetime.now(section.dt.timezone(section.dt.timedelta(hours=5, minutes=30))).date()
           streak_days = [
               ((today - section.dt.timedelta(days=offset)).isoformat(), 1)
               for offset in range(1, 57)
@@ -67,5 +67,25 @@ jobs:
           streak_days.append(((today - section.dt.timedelta(days=1)).isoformat(), 0))
           assert section.streaks(streak_days) == (56, 56)
 
-          print("All SVG section and streak tests passed.")
+          section.weather = lambda: (False, "cloud")
+          room_svg = section.room(dict(section.FALLBACK, log=["abc1234 sample commit"]))
+          assert "$ git log --oneline" in room_svg
+          assert "abc1234 sample commit" in room_svg
+          assert "pixel studio" not in room_svg.lower()
+
+          about_svg = section.about(dict(section.FALLBACK))
+          assert "Currently working on IntelliCache." in about_svg
+          assert "Fuck it, We ball" not in about_svg
+
+          hud_svg = section.hud(dict(section.FALLBACK, year=1217, prs=38))
+          assert "CONTRIBUTIONS" in hud_svg
+          assert "PULL REQUESTS" in hud_svg
+          assert "COMMITS" not in hud_svg
+          assert "<g shape-rendering=\\"crispEdges\\">" in hud_svg
+
+          activity_svg = section.activity(dict(section.FALLBACK, year=1217))
+          assert 'text-anchor="middle"' in activity_svg
+          assert "LAST 12 MONTHS" in activity_svg
+
+          print("All SVG, pixel-metric, terminal, layout and streak tests passed.")
           PY
