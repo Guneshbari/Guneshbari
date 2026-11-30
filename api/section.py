@@ -207,7 +207,7 @@ def room(d):
     cols = ["#3b82c4", "#e8c53a", "#2f7fc1", "#d9622b", "#7b4bb7", "#3dbd6a", "#c44b6b", "#4bc4c4"]
     langs = d["langs"]
     for row, (sy, grp) in enumerate([(150, langs[:6]), (240, langs[6:12])]):
-        B.append(R(710, sy, 220, 8, "#6b4a30")); bx = 722
+        B.append(R(640, sy, 220, 8, "#6b4a30")); bx = 652
         for i, l in enumerate(grp):
             hh = 44 + (i * 13) % 24; col = LANG_COLORS.get(l, cols[(i + row * 6) % len(cols)])
             B += [R(bx, sy - hh, 22, hh, col), R(bx, sy - hh, 22, 4, "#ffffff", 'opacity="0.25"'), R(bx + 4, sy - hh + 12, 14, 3, "#000000", 'opacity="0.3"')]
