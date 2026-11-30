@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pixel Studio README generator: builds assets/*.svg from live GitHub data."""
+"""GitHub profile README SVG generator powered by live GitHub data."""
 import os, json, hashlib, base64, io, textwrap, datetime as dt
 import urllib.request
 from xml.sax.saxutils import escape as esc
@@ -32,7 +32,7 @@ _CACHE = {}
 def http(url, body=None):
     key = (url, body)
     if key in _CACHE and time.time() - _CACHE[key][0] < 45: return _CACHE[key][1]
-    h = {"User-Agent": "pixel-studio", "Accept": "application/json"}
+    h = {"User-Agent": "guneshbari-readme-server", "Accept": "application/json"}
     if TOKEN: h["Authorization"] = f"bearer {TOKEN}"
     try:
         req = urllib.request.Request(url, data=body, headers=h)
@@ -367,7 +367,7 @@ class handler(BaseHTTPRequestHandler):
         q = {k: v[0] for k, v in parse_qs(urlparse(self.path).query).items()}
         try: body = render(q)
         except Exception as e:
-            body = svg(600, 40, f'<text x="8" y="26" font-family="{FONT}" font-size="14" fill="#f85149">pixel-studio error: {esc(str(e))}</text>')
+            body = svg(600, 40, f'<text x="8" y="26" font-family="{FONT}" font-size="14" fill="#f85149">README API error: {esc(str(e))}</text>')
         self.send_response(200)
         self.send_header("Content-Type", "image/svg+xml; charset=utf-8")
         # GitHub re-checks on every view; Vercel's edge serves a <=60s-old copy so your API quota is safe
