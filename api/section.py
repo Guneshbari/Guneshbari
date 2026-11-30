@@ -62,12 +62,12 @@ CAL = "contributionCalendar{totalContributions weeks{contributionDays{date contr
 def load_core(d):
     """followers, repos, stars, languages, pinned repos, last-26-weeks calendar (1 GraphQL call)."""
     if not TOKEN: return
-    prof = gql(f'''query{{user(login:"{USER}"){{contributionsCollection{{contributionsYears {CAL}}}
+    prof = gql(f'''query{{user(login:"{USER}"){{contributionsCollection{{contributionYears {CAL}}}
       followers{{totalCount}} repositories(first:100,ownerAffiliations:OWNER,privacy:PUBLIC,orderBy:{{field:STARGAZERS,direction:DESC}}){{totalCount
       nodes{{name description stargazerCount primaryLanguage{{name}} languages(first:3,orderBy:{{field:SIZE,direction:DESC}}){{nodes{{name}}}}}}}}
       pinnedItems(first:4,types:REPOSITORY){{nodes{{... on Repository{{name description stargazerCount primaryLanguage{{name}}}}}}}}}}}}''')
     if not prof: return
-    cc = prof["contributionsCollection"]; d["_years"] = cc["contributionsYears"]
+    cc = prof["contributionsCollection"]; d["_years"] = cc["contributionYears"]
     d["followers"] = prof["followers"]["totalCount"]; d["repos"] = prof["repositories"]["totalCount"]
     nodes = prof["repositories"]["nodes"]; d["stars"] = sum(n["stargazerCount"] for n in nodes)
     langs = {}
