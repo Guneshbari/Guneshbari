@@ -169,7 +169,7 @@ def identicon(seed, x, y, cell):
 
 def avatar(x, y, size):
     try:
-        req = urllib.request.Request(f"https://github.com/{USER}.png?size=24", headers={"User-Agent": "pixel-studio"})
+        req = urllib.request.Request(f"https://github.com/{USER}.png?size=24", headers={"User-Agent": "guneshbari-readme-server"})
         raw = urllib.request.urlopen(req, timeout=8).read()
         mime = "image/png" if raw[:4] == b"\x89PNG" else "image/jpeg"
         return (f'<image x="{x}" y="{y}" width="{size}" height="{size}" preserveAspectRatio="none" '
