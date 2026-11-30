@@ -334,7 +334,7 @@ def activity(d):
     for wi, w in enumerate(weeks):
         for di, c in enumerate(w):
             B.append(R(grid_x + wi * 17, 64 + di * 17, 14, 14, lv(c), f'rx="2" class="pl" style="animation-delay:{wi * 0.15 + di * 0.04:.2f}s;animation-duration:4s"'))
-    stats_x = 700
+    stats_x = 710
     for i, (label, value) in enumerate([
         ("CURRENT STREAK", f'{d["cur"]} days'),
         ("BEST STREAK", f'{d["best"]} days'),
