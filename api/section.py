@@ -8,8 +8,7 @@ USER = os.environ.get("GH_USER", "guneshbari")
 TOKEN = os.environ.get("GITHUB_TOKEN", "")
 CITY, LAT, LON = "Mumbai", 19.076, 72.877
 NAME = "Gunesh Bari"
-TAGLINE = "Fuck it, We ball."
-STATUS = "Working on IntelliCache right now."
+STATUS = "Currently working on IntelliCache."
 
 FONT = "'Courier New', Courier, monospace"
 BG, CARD, LINE, GREEN, TEXT, MUTED = "#0d1117", "#111820", "#1f2a37", "#3ddc84", "#e6edf3", "#8b949e"
@@ -52,7 +51,7 @@ def streaks(days):
     for date, count in days:
         daily[date] = max(daily.get(date, 0), int(count or 0))
 
-    today = dt.datetime.now(dt.timezone.utc).date()
+    today = dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30))).date()
     dated = sorted(
         (dt.date.fromisoformat(date), count)
         for date, count in daily.items()
@@ -119,7 +118,7 @@ def load_log(d):
     items = []
     for r in repos:
         for c in http(f"https://api.github.com/repos/{USER}/{r['name']}/commits?author={USER}&per_page=8") or []:
-            items.append((c["commit"]["author"]["date"], f'{r["name"]}: {c["commit"]["message"].splitlines()[0]}'))
+            items.append((c["commit"]["author"]["date"], f'{c["sha"][:7]} {c["commit"]["message"].splitlines()[0]}'))
     items.sort(reverse=True)
     if items: d["log"] = [t for _, t in items[:8]]
 
@@ -197,7 +196,7 @@ def room(d):
         for k, (cx, cy, dur) in enumerate([(150, 72, 15), (110, 128, 21), (190, 100, 18)]):
             B.append(f'<g class="cl" style="animation-duration:{dur}s;animation-delay:-{k * 5}s">{R(cx, cy, 52, 12, cc)}{R(cx + 10, cy - 10, 30, 10, cc)}</g>')
     if wx == "rain":
-        for i in range(18): B.append(R(80 + i * 10, 48, 2, 10, "#7fb2ff", f'class="rn" style="animation-delay:-{(i * 0.37) % 1.1:.2f}s;animation-duration:{0.9 + (i % 3) * 0.2:.1f}s"'))
+        for i in range(18): B.append(R(80 + i * 10, 48, 2, 10, "#7fb2ff", f'class="rn" style="animation-delay:-{(i * 0.37) % 1.1:.2f}s;animation-duration:{0.9 + (i % 3) * 0.2:.1f}s'))
     B += ['</g>', R(168, 44, 6, 146, "#0b0f1c"), R(72, 112, 196, 6, "#0b0f1c"), R(56, 198, 228, 10, "#6b4a30")]
     B += [R(296, 24, 308, 54, "#f3ead0"), R(300, 28, 300, 46, "none", 'stroke="#3b2f1e" stroke-width="3"'),
           f'<text x="450" y="63" text-anchor="middle" font-family="{FONT}" font-weight="bold" font-size="30" letter-spacing="4" fill="#3b2f1e">{esc(NAME.upper())}</text>']
@@ -208,57 +207,100 @@ def room(d):
     cols = ["#3b82c4", "#e8c53a", "#2f7fc1", "#d9622b", "#7b4bb7", "#3dbd6a", "#c44b6b", "#4bc4c4"]
     langs = d["langs"]
     for row, (sy, grp) in enumerate([(150, langs[:6]), (240, langs[6:12])]):
-        B.append(R(640, sy, 220, 8, "#6b4a30")); bx = 652
+        B.append(R(710, sy, 220, 8, "#6b4a30")); bx = 722
         for i, l in enumerate(grp):
             hh = 44 + (i * 13) % 24; col = LANG_COLORS.get(l, cols[(i + row * 6) % len(cols)])
             B += [R(bx, sy - hh, 22, hh, col), R(bx, sy - hh, 22, 4, "#ffffff", 'opacity="0.25"'), R(bx + 4, sy - hh + 12, 14, 3, "#000000", 'opacity="0.3"')]
             bx += 28
-    B += [R(240, 214, 50, 6, "#2a2f3d"), R(262, 130, 6, 90, "#2a2f3d"), '<polygon points="228,138 300,138 280,98 250,98" fill="#e8c53a"/>',
-          '<polygon points="228,138 300,138 340,260 200,260" fill="#e8c53a" opacity="0.07" class="fl"/>']
-    B += [R(280, 262, 400, 14, "#7a5230"), R(280, 276, 400, 6, "#5d3f26"), R(296, 282, 14, 48, "#5d3f26"), R(650, 282, 14, 48, "#5d3f26")]
-    log = list(d["log"][:8]);
-    while len(log) < 8: log += log
-    n = len(log); H = n * 14
-    css = f"@keyframes scroll{{to{{transform:translateY(-{H}px)}}}}.sc{{animation:scroll {n * 1.8}s linear infinite}}"
-    B += [R(360, 96, 250, 150, "#3b4252"), R(368, 104, 234, 134, "#0b1020"), R(470, 246, 30, 16, "#3b4252"), R(445, 258, 80, 6, "#3b4252"),
-          '<clipPath id="scr"><rect x="374" y="108" width="224" height="110"/></clipPath><g clip-path="url(#scr)"><g class="sc">']
-    for off in (0, H):
+
+    # Desk and centered monitor
+    B += [R(250, 262, 400, 14, "#7a5230"), R(250, 276, 400, 6, "#5d3f26"),
+          R(266, 282, 14, 48, "#5d3f26"), R(620, 282, 14, 48, "#5d3f26")]
+
+    # Lamp is seated on the desk surface
+    B += [R(300, 252, 32, 10, "#5d3f26"), R(313, 148, 6, 104, "#2a2f3d"),
+          '<polygon points="280,148 358,148 338,108 300,108" fill="#e8c53a"/>',
+          '<polygon points="280,148 358,148 390,260 250,260" fill="#e8c53a" opacity="0.06" class="fl"/>']
+
+    # Monitor is centered on the canvas and desk
+    B += [R(325, 96, 250, 150, "#3b4252"), R(333, 104, 234, 134, "#0b1020"),
+          R(435, 246, 30, 16, "#3b4252"), R(410, 258, 80, 6, "#3b4252")]
+    log = list(d["log"][:6])
+    if not log: log = ["No recent commits found"]
+    while len(log) < 6: log += log
+    log = log[:6]
+    line_h = 13
+    loop_h = len(log) * line_h
+    css = f"@keyframes scroll{{to{{transform:translateY(-{loop_h}px)}}}}.sc{{animation:scroll {len(log) * 2.2}s linear infinite}}"
+    B += ['<clipPath id="scr"><rect x="339" y="132" width="222" height="88"/></clipPath>',
+          '<text x="345" y="121" font-family="' + FONT + '" font-size="10" fill="#ffffff">$ git log --oneline</text>',
+          '<g clip-path="url(#scr)"><g class="sc">']
+    for off in (0, loop_h):
         for i, line in enumerate(log):
-            B.append(f'<text x="376" y="{124 + off + i * 14}" font-family="{FONT}" font-size="10" fill="#3ddc84">{esc(line[:36])}</text>')
-    B += ['</g></g>', R(368, 220, 234, 18, "#0b1020"),
-          f'<text x="376" y="233" font-family="{FONT}" font-size="10" fill="#3ddc84">$</text>', R(388, 224, 6, 10, "#3ddc84", 'class="bk"')]
-    B += [R(500, 292, 56, 10, "#2a2f3d"), R(524, 302, 8, 28, "#2a2f3d"), R(504, 330, 48, 6, "#2a2f3d"),
-          R(612, 244, 22, 18, "#e6edf3"), R(634, 249, 7, 8, "none", 'stroke="#e6edf3" stroke-width="3"'),
-          R(616, 236, 3, 6, "#ffffff", 'class="st"'), R(624, 236, 3, 6, "#ffffff", 'class="st" style="animation-delay:-1.2s"'),
-          R(0, 320, 900, 12, "#6b4a30"), R(0, 332, 900, 88, "#5a3d2b")]
+            B.append(f'<text x="345" y="{143 + off + i * line_h}" font-family="{FONT}" font-size="10" fill="#3ddc84">{esc(line[:34])}</text>')
+    B += ['</g></g>', R(0, 320, 900, 12, "#6b4a30"), R(0, 332, 900, 88, "#5a3d2b")]
     for y in range(344, 420, 22): B.append(R(0, y, 900, 2, "#4a3223"))
     for x in range(40, 900, 110): B.append(R(x, 332, 2, 88, "#4a3223"))
     B += [R(150, 280, 44, 50, "#b5603c"), R(146, 276, 52, 8, "#c97246"),
           '<g class="sw" style="transform-origin:172px 278px">', R(168, 214, 8, 62, "#2f9e4f"), R(130, 230, 40, 10, "#3dbd6a"), R(176, 246, 40, 10, "#3dbd6a"),
           R(140, 258, 30, 8, "#2f9e4f"), R(160, 202, 24, 12, "#3dbd6a"), '</g>']
-    B += ['<g class="br">', R(700, 346, 78, 22, "#d9822b"), R(768, 332, 26, 24, "#d9822b"), R(768, 326, 8, 8, "#d9822b"), R(786, 326, 8, 8, "#d9822b"),
-          R(690, 350, 14, 6, "#d9822b"), R(712, 346, 8, 22, "#f0b070"), R(738, 346, 8, 22, "#f0b070"), '</g>']
+    B += ['<g class="br">', R(770, 346, 78, 22, "#d9822b"), R(838, 332, 26, 24, "#d9822b"), R(838, 326, 8, 8, "#d9822b"), R(856, 326, 8, 8, "#d9822b"),
+          R(760, 350, 14, 6, "#d9822b"), R(782, 346, 8, 22, "#f0b070"), R(808, 346, 8, 22, "#f0b070"), '</g>']
     for k in range(3):
-        B.append(f'<text x="800" y="330" font-family="{FONT}" font-size="{14 + k * 2}" fill="#8a96ad" class="zz" style="animation-delay:{k}s">z</text>')
-    B.append(f'<text x="888" y="410" text-anchor="end" font-family="{FONT}" font-size="10" fill="#ffffff" opacity="0.5">pixel studio</text>')
-    return (svg(900, 420, "".join(B), css))
+        B.append(f'<text x="880" y="330" font-family="{FONT}" font-size="{14 + k * 2}" fill="#8a96ad" class="zz" style="animation-delay:{k}s">z</text>')
+    return svg(900, 420, "".join(B), css)
 
 def about(d):
-    B = [R(0, 0, 900, 150, CARD, f'rx="12"'), f'<rect x="1" y="1" width="898" height="148" rx="12" fill="none" stroke="{LINE}" stroke-width="2"/>',
+    B = [R(0, 0, 900, 150, CARD, 'rx="12"'), f'<rect x="1" y="1" width="898" height="148" rx="12" fill="none" stroke="{LINE}" stroke-width="2"/>',
          f'<text x="32" y="40" font-family="{FONT}" font-size="14" fill="{GREEN}">&gt; ABOUT</text>',
          f'<text x="32" y="78" font-family="{FONT}" font-size="28" font-weight="bold" fill="{TEXT}">{esc(NAME)}</text>',
-         f'<text x="32" y="104" font-family="{FONT}" font-size="14" fill="{TEXT}">{esc(TAGLINE)} {esc(STATUS)}</text>',
-         f'<text x="32" y="130" font-family="{FONT}" font-size="12" fill="{MUTED}">{CITY} · {d["followers"]} followers · {d["repos"]} repositories · ★ {d["stars"]} stars</text>',
+         f'<text x="32" y="108" font-family="{FONT}" font-size="16" fill="{TEXT}">{esc(STATUS)}</text>',
+         f'<text x="32" y="132" font-family="{FONT}" font-size="12" fill="{MUTED}">{d["followers"]} followers · {d["repos"]} repositories · ★ {d["stars"]} stars</text>',
          R(780, 28, 92, 92, "#ffffff"), R(784, 32, 84, 84, "#0b0f1c"), avatar(786, 34, 80), R(779, 27, 94, 94, "none", f'stroke="{GREEN}" stroke-width="2" class="pl"')]
-    return (svg(900, 150, "".join(B)))
+    return svg(900, 150, "".join(B))
+
+PIXEL_GLYPHS = {
+    "0": ("01110","10001","10011","10101","11001","10001","01110"),
+    "1": ("00100","01100","00100","00100","00100","00100","01110"),
+    "2": ("01110","10001","00001","00010","00100","01000","11111"),
+    "3": ("11110","00001","00001","01110","00001","00001","11110"),
+    "4": ("00010","00110","01010","10010","11111","00010","00010"),
+    "5": ("11111","10000","10000","11110","00001","00001","11110"),
+    "6": ("01110","10000","10000","11110","10001","10001","01110"),
+    "7": ("11111","00001","00010","00100","01000","01000","01000"),
+    "8": ("01110","10001","10001","01110","10001","10001","01110"),
+    "9": ("01110","10001","10001","01111","00001","00001","01110"),
+    ",": ("00000","00000","00000","00000","00000","00110","00100"),
+    "D": ("11110","10001","10001","10001","10001","10001","11110")
+}
+
+def pixel_text(value, x, y, scale=4, color=TEXT):
+    out = ['<g shape-rendering="crispEdges">']
+    cursor = x
+    for char in str(value):
+        glyph = PIXEL_GLYPHS.get(char)
+        if glyph:
+            for row, bits in enumerate(glyph):
+                for col, bit in enumerate(bits):
+                    if bit == "1":
+                        out.append(R(cursor + col * scale, y + row * scale, scale, scale, color))
+        cursor += 6 * scale
+    out.append("</g>")
+    return "".join(out)
 
 def hud(d):
     B = [R(0, 0, 900, 84, CARD), f'<rect x="1" y="1" width="898" height="82" fill="none" stroke="{LINE}" stroke-width="2"/>']
-    for i, (n, l) in enumerate([(f'{d["commits"]:,}', "COMMITS"), (d["prs"], "PULL REQS"), (d["stars"], "STARS"), (f'{d["best"]}D', "BEST STREAK")]):
+    metrics = [
+        (f'{d["year"]:,}', "CONTRIBUTIONS"),
+        (f'{d["prs"]:,}', "PULL REQUESTS"),
+        (f'{d["stars"]:,}', "STARS"),
+        (f'{d["best"]}D', "BEST STREAK")
+    ]
+    for i, (value, label) in enumerate(metrics):
         x = 32 + i * 215
-        B += [f'<text x="{x}" y="46" font-family="{FONT}" font-size="38" font-weight="bold" fill="{TEXT}">{n}</text>',
-              f'<text x="{x}" y="68" font-family="{FONT}" font-size="13" fill="{MUTED}" letter-spacing="1">{l}</text>']
-    return (svg(900, 84, "".join(B)))
+        B += [pixel_text(value, x, 15, 4, TEXT),
+              f'<text x="{x}" y="72" font-family="{FONT}" font-size="12" fill="{MUTED}" letter-spacing="1">{label}</text>']
+    return svg(900, 84, "".join(B))
 
 def header(title, name=None):
     return (svg(900, 44, f'<text x="8" y="30" font-family="{FONT}" font-size="22" fill="{GREEN}">&gt; {esc(title.upper())}</text>'
@@ -287,13 +329,21 @@ def activity(d):
     lv = lambda c: ["#161b22", "#0e4429", "#006d32", "#26a641", "#39d353"][0 if c == 0 else 1 if c < 3 else 2 if c < 6 else 3 if c < 10 else 4]
     B = [R(0, 0, 900, 220, CARD, 'rx="12"'), f'<rect x="1" y="1" width="898" height="218" rx="12" fill="none" stroke="{LINE}" stroke-width="2"/>',
          f'<text x="32" y="40" font-family="{FONT}" font-size="14" fill="{GREEN}">&gt; ACTIVITY</text>']
+    grid_width = 26 * 17 - 3
+    grid_x = 42
     for wi, w in enumerate(weeks):
-        for di, c in enumerate(w): B.append(R(32 + wi * 17, 64 + di * 17, 14, 14, lv(c), f'rx="2" class="pl" style="animation-delay:{wi * 0.15 + di * 0.04:.2f}s;animation-duration:4s"'))
-    for i, (l, v) in enumerate([("CURRENT STREAK", f'{d["cur"]} days'), ("BEST STREAK", f'{d["best"]} days'), ("THIS YEAR", f'{d["year"]:,}')]):
+        for di, c in enumerate(w):
+            B.append(R(grid_x + wi * 17, 64 + di * 17, 14, 14, lv(c), f'rx="2" class="pl" style="animation-delay:{wi * 0.15 + di * 0.04:.2f}s;animation-duration:4s"'))
+    stats_x = 700
+    for i, (label, value) in enumerate([
+        ("CURRENT STREAK", f'{d["cur"]} days'),
+        ("BEST STREAK", f'{d["best"]} days'),
+        ("LAST 12 MONTHS", f'{d["year"]:,} contributions')
+    ]):
         y = 78 + i * 50
-        B += [f'<text x="560" y="{y}" font-family="{FONT}" font-size="11" fill="{MUTED}" letter-spacing="1">{l}</text>',
-              f'<text x="560" y="{y + 24}" font-family="{FONT}" font-size="20" font-weight="bold" fill="{TEXT}">{v}</text>']
-    return (svg(900, 220, "".join(B)))
+        B += [f'<text x="{stats_x}" y="{y}" text-anchor="middle" font-family="{FONT}" font-size="11" fill="{MUTED}" letter-spacing="1">{label}</text>',
+              f'<text x="{stats_x}" y="{y + 24}" text-anchor="middle" font-family="{FONT}" font-size="19" font-weight="bold" fill="{TEXT}">{value}</text>']
+    return svg(900, 220, "".join(B))
 
 def render(q):
     global USER
