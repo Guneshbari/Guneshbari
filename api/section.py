@@ -1,0 +1,310 @@
+#!/usr/bin/env python3
+"""Pixel Studio README generator: builds assets/*.svg from live GitHub data."""
+import os, json, hashlib, base64, io, textwrap, datetime as dt
+import urllib.request
+from xml.sax.saxutils import escape as esc
+
+USER = os.environ.get("GH_USER", "guneshbari")
+TOKEN = os.environ.get("GITHUB_TOKEN", "")
+CITY, LAT, LON = "Mumbai", 19.076, 72.877
+NAME = "Gunesh Bari"
+TAGLINE = "Fuck it, We ball."
+STATUS = "Working on IntelliCache right now."
+
+FONT = "'Courier New', Courier, monospace"
+BG, CARD, LINE, GREEN, TEXT, MUTED = "#0d1117", "#111820", "#1f2a37", "#3ddc84", "#e6edf3", "#8b949e"
+
+LANG_COLORS = {"Python": "#3572A5", "Lua": "#51a0ff", "QML": "#44a51c", "Shell": "#89e051",
+    "JavaScript": "#f1e05a", "TypeScript": "#3178c6", "C": "#888888", "C++": "#f34b7d",
+    "Java": "#b07219", "HTML": "#e34c26", "CSS": "#563d7c", "Go": "#00ADD8", "Rust": "#dea584"}
+
+FALLBACK = dict(followers=24, repos=22, stars=12, commits=900, prs=36, best=54, cur=54, year=1208,
+    langs=["Python", "Lua", "QML", "Shell", "JavaScript"],
+    pinned=[("omarchy-network", "Enhanced Network Manager for Omarchy with simultaneous Wi-Fi Repeater chaining, Hotspot AP with centered QR sharing, 1-click backend installer, and interactive Wired IPv4 static config.", 6, "QML"),
+            ("arch-dotfiles", "This is the config i use in my daily workflow in omarchy setup. Feel free to use it and raise the issues if occured i will try my best to reslove them.", 0, "Lua"),
+            ("AEGIS", "Adaptive Engine for Intelligent Caching & Scaling. An application-aware system that dynamically optimizes cache decisions and application scaling using workload, access patterns, latency, retrieval cost, and resource utilization.", 0, "Python"),
+            ("IntelliCache", "Intelligent semantic caching that reduces LLM latency, API costs, and redundant inference through response reuse.", 1, "Python")],
+    log=["IntelliCache: fix(test): eliminate", "IntelliCache: feat(stage-3.9): dist", "IntelliCache: feat(stage-3.9): dist",
+         "IntelliCache: feat(stage-3.8b.1):", "IntelliCache: feat(stage-3.8b.1):", "IntelliCache: docs(stage-3.8b): d"],
+    weeks=None)
+
+import time
+_CACHE = {}
+def http(url, body=None):
+    key = (url, body)
+    if key in _CACHE and time.time() - _CACHE[key][0] < 45: return _CACHE[key][1]
+    h = {"User-Agent": "pixel-studio", "Accept": "application/json"}
+    if TOKEN: h["Authorization"] = f"bearer {TOKEN}"
+    try:
+        req = urllib.request.Request(url, data=body, headers=h)
+        r = json.load(urllib.request.urlopen(req, timeout=8))
+        _CACHE[key] = (time.time(), r); return r
+    except Exception as e:
+        print("warn:", url, e); return None
+
+def gql(q):
+    r = http("https://api.github.com/graphql", json.dumps({"query": q}).encode())
+    return (r or {}).get("data", {}).get("user") if r else None
+
+def streaks(days):
+    best = run = 0
+    for _, c in days:
+        run = run + 1 if c else 0; best = max(best, run)
+    cur = 0
+    for i, (_, c) in enumerate(reversed(days)):
+        if c: cur += 1
+        elif i == 0: continue
+        else: break
+    return best, cur
+
+CAL = "contributionCalendar{totalContributions weeks{contributionDays{date contributionCount}}}"
+
+def load_core(d):
+    """followers, repos, stars, languages, pinned repos, last-26-weeks calendar (1 GraphQL call)."""
+    if not TOKEN: return
+    prof = gql(f'''query{{user(login:"{USER}"){{contributionsCollection{{contributionsYears {CAL}}}
+      followers{{totalCount}} repositories(first:100,ownerAffiliations:OWNER,privacy:PUBLIC,orderBy:{{field:STARGAZERS,direction:DESC}}){{totalCount
+      nodes{{name description stargazerCount primaryLanguage{{name}} languages(first:3,orderBy:{{field:SIZE,direction:DESC}}){{nodes{{name}}}}}}}}
+      pinnedItems(first:4,types:REPOSITORY){{nodes{{... on Repository{{name description stargazerCount primaryLanguage{{name}}}}}}}}}}}}''')
+    if not prof: return
+    cc = prof["contributionsCollection"]; d["_years"] = cc["contributionsYears"]
+    d["followers"] = prof["followers"]["totalCount"]; d["repos"] = prof["repositories"]["totalCount"]
+    nodes = prof["repositories"]["nodes"]; d["stars"] = sum(n["stargazerCount"] for n in nodes)
+    langs = {}
+    for n in nodes:
+        for l in n["languages"]["nodes"]: langs[l["name"]] = langs.get(l["name"], 0) + 1
+    if langs: d["langs"] = sorted(langs, key=langs.get, reverse=True)[:10]
+    pins = prof["pinnedItems"]["nodes"] or nodes[:4]
+    d["pinned"] = [(p["name"], p["description"] or "", p["stargazerCount"], (p["primaryLanguage"] or {}).get("name", "")) for p in pins[:4]]
+    d["weeks"] = [[x["contributionCount"] for x in w["contributionDays"]] for w in cc["contributionCalendar"]["weeks"]][-26:]
+    d["year"] = cc["contributionCalendar"]["totalContributions"]
+
+def load_years(d):
+    """lifetime commits, PRs and streaks (one call per year)."""
+    days, commits, prs = [], 0, 0
+    for y in sorted(d.get("_years", [])):
+        r = gql(f'''query{{user(login:"{USER}"){{contributionsCollection(from:"{y}-01-01T00:00:00Z",to:"{y}-12-31T23:59:59Z"){{
+          totalCommitContributions totalPullRequestContributions {CAL}}}}}}}''')
+        if not r: return
+        c = r["contributionsCollection"]; commits += c["totalCommitContributions"]; prs += c["totalPullRequestContributions"]
+        days += [(x["date"], x["contributionCount"]) for w in c["contributionCalendar"]["weeks"] for x in w["contributionDays"]]
+    if days:
+        days.sort(); d.update(commits=commits, prs=prs); d["best"], d["cur"] = streaks(days)
+
+def load_log(d):
+    """last 8 commits straight from the commits API (real time, unlike the events feed)."""
+    repos = http(f"https://api.github.com/users/{USER}/repos?sort=pushed&per_page=5&type=owner") or []
+    items = []
+    for r in repos:
+        for c in http(f"https://api.github.com/repos/{USER}/{r['name']}/commits?author={USER}&per_page=8") or []:
+            items.append((c["commit"]["author"]["date"], f'{r["name"]}: {c["commit"]["message"].splitlines()[0]}'))
+    items.sort(reverse=True)
+    if items: d["log"] = [t for _, t in items[:8]]
+
+def weather():
+    r = http(f"https://api.open-meteo.com/v1/forecast?latitude={LAT}&longitude={LON}&current=weather_code,is_day")
+    try:
+        c = r["current"]; code = c["weather_code"]
+        return bool(c["is_day"]), ("rain" if code >= 51 else "cloud" if code >= 2 else "clear")
+    except Exception:
+        return False, "cloud"
+
+def R(x, y, w, h, f, extra=""): return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{f}" {extra}/>'
+STYLE = """<style>
+@keyframes tw{0%,100%{opacity:.15}50%{opacity:1}}
+@keyframes drift{from{transform:translateX(-70px)}to{transform:translateX(70px)}}
+@keyframes fall{0%{transform:translateY(-14px);opacity:0}20%{opacity:.9}100%{transform:translateY(120px);opacity:0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes blink{50%{opacity:0}}
+@keyframes sway{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(2.5deg)}}
+@keyframes breathe{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.08)}}
+@keyframes zz{0%{transform:translate(0,0);opacity:0}25%{opacity:1}100%{transform:translate(16px,-30px);opacity:0}}
+@keyframes flick{0%,100%{opacity:.05}50%{opacity:.1}}
+@keyframes steam{0%{transform:translateY(0);opacity:0}30%{opacity:.7}100%{transform:translateY(-24px);opacity:0}}
+@keyframes pulse{0%,100%{opacity:.5}50%{opacity:1}}
+@keyframes float{0%,100%{transform:translateY(2px)}50%{transform:translateY(-6px)}}
+@keyframes shd{0%,100%{opacity:.5;transform:scaleX(1)}50%{opacity:.2;transform:scaleX(.7)}}
+@keyframes dash{to{stroke-dashoffset:-20}}
+.tw{animation:tw 3s ease-in-out infinite}.cl{animation:drift 16s ease-in-out infinite alternate}
+.rn{animation:fall 1.1s linear infinite}.sp{animation:spin 3600s linear infinite}.sph{animation-duration:43200s}
+.bk{animation:blink 1s steps(1) infinite}.sw{animation:sway 4s ease-in-out infinite}
+.br{animation:breathe 3s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+.zz{animation:zz 3s ease-out infinite}.fl{animation:flick 3s ease-in-out infinite}
+.st{animation:steam 2.4s ease-in infinite}.pl{animation:pulse 2.5s ease-in-out infinite}.fy{animation:float 3s ease-in-out infinite}.shd{animation:shd 3s ease-in-out infinite;transform-box:fill-box;transform-origin:center}.dh{animation:dash 1.5s linear infinite}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+"""
+def svg(w, h, body, css=""): return f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" shape-rendering="crispEdges">{STYLE}{css}</style>{body}</svg>'
+
+def identicon(seed, x, y, cell):
+    h = hashlib.md5(seed.encode()).digest(); hue = h[0] * 360 // 256
+    fg = f"hsl({hue},60%,48%)"; out = R(x, y, cell * 5, cell * 5, f"hsl({hue},40%,16%)")
+    for r in range(5):
+        for c in range(3):
+            if h[1 + r * 3 + c] % 2:
+                ex = f'class="pl" style="animation-delay:{(r * 5 + c) * 0.23:.2f}s;animation-duration:{2 + h[0] % 3}s"'
+                out += R(x + c * cell, y + r * cell, cell, cell, fg, ex)
+                if c < 2: out += R(x + (4 - c) * cell, y + r * cell, cell, cell, fg, ex)
+    return out
+
+def avatar(x, y, size):
+    try:
+        req = urllib.request.Request(f"https://github.com/{USER}.png?size=24", headers={"User-Agent": "pixel-studio"})
+        raw = urllib.request.urlopen(req, timeout=8).read()
+        mime = "image/png" if raw[:4] == b"\x89PNG" else "image/jpeg"
+        return (f'<image x="{x}" y="{y}" width="{size}" height="{size}" preserveAspectRatio="none" '
+                f'style="image-rendering:pixelated;image-rendering:crisp-edges" href="data:{mime};base64,{base64.b64encode(raw).decode()}"/>')
+    except Exception as e:
+        print("warn: avatar", e); return identicon(USER, x, y, size // 5)
+
+def room(d):
+    day, wx = weather(); B = []
+    ist = dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30)))
+    ms = ist.minute * 60 + ist.second; hs = (ist.hour % 12) * 3600 + ms
+    B.append(R(0, 0, 900, 420, "#1b2033"))
+    for x in range(0, 900, 36): B.append(R(x, 0, 16, 330, "#202744"))
+    sky = "#4a86c5" if day else "#0a1226"
+    B += [R(64, 36, 212, 162, "#0b0f1c"), R(72, 44, 196, 146, sky), '<clipPath id="win"><rect x="72" y="44" width="196" height="146"/></clipPath><g clip-path="url(#win)">']
+    if wx != "rain" and not day:
+        for i, (sx, sy) in enumerate([(95, 70), (130, 110), (230, 80), (110, 160), (215, 150), (180, 58), (85, 130), (250, 120)]):
+            B.append(R(sx, sy, 3, 3, "#e6edf3", f'class="tw" style="animation-delay:{i * 0.45:.2f}s;animation-duration:{2 + i % 3}s"'))
+    if wx == "clear":
+        if day: B.append(R(210, 62, 22, 22, "#ffd84a", 'class="pl"'))
+        else: B += [R(210, 64, 16, 16, "#f3ead0"), R(214, 60, 8, 4, "#f3ead0"), R(214, 80, 8, 4, "#f3ead0")]
+    cc = "#c9d3e6" if day else "#8a96ad"
+    if wx in ("cloud", "rain"):
+        for k, (cx, cy, dur) in enumerate([(150, 72, 15), (110, 128, 21), (190, 100, 18)]):
+            B.append(f'<g class="cl" style="animation-duration:{dur}s;animation-delay:-{k * 5}s">{R(cx, cy, 52, 12, cc)}{R(cx + 10, cy - 10, 30, 10, cc)}</g>')
+    if wx == "rain":
+        for i in range(18): B.append(R(80 + i * 10, 48, 2, 10, "#7fb2ff", f'class="rn" style="animation-delay:-{(i * 0.37) % 1.1:.2f}s;animation-duration:{0.9 + (i % 3) * 0.2:.1f}s"'))
+    B += ['</g>', R(168, 44, 6, 146, "#0b0f1c"), R(72, 112, 196, 6, "#0b0f1c"), R(56, 198, 228, 10, "#6b4a30")]
+    B += [R(296, 24, 308, 54, "#f3ead0"), R(300, 28, 300, 46, "none", 'stroke="#3b2f1e" stroke-width="3"'),
+          f'<text x="450" y="63" text-anchor="middle" font-family="{FONT}" font-weight="bold" font-size="30" letter-spacing="4" fill="#3b2f1e">{esc(NAME.upper())}</text>']
+    B += ['<circle cx="780" cy="58" r="26" fill="#f3ead0" stroke="#3b2f1e" stroke-width="4"/>',
+          f'<line x1="780" y1="58" x2="780" y2="42" stroke="#3b2f1e" stroke-width="4" class="sp sph" style="transform-origin:780px 58px;animation-delay:-{hs}s"/>',
+          f'<line x1="780" y1="58" x2="780" y2="36" stroke="#3b2f1e" stroke-width="3" class="sp" style="transform-origin:780px 58px;animation-delay:-{ms}s"/>',
+          '<circle cx="780" cy="58" r="3" fill="#d9622b"/>']
+    cols = ["#3b82c4", "#e8c53a", "#2f7fc1", "#d9622b", "#7b4bb7", "#3dbd6a", "#c44b6b", "#4bc4c4"]
+    langs = d["langs"]
+    for row, (sy, grp) in enumerate([(150, langs[:6]), (240, langs[6:12])]):
+        B.append(R(640, sy, 220, 8, "#6b4a30")); bx = 652
+        for i, l in enumerate(grp):
+            hh = 44 + (i * 13) % 24; col = LANG_COLORS.get(l, cols[(i + row * 6) % len(cols)])
+            B += [R(bx, sy - hh, 22, hh, col), R(bx, sy - hh, 22, 4, "#ffffff", 'opacity="0.25"'), R(bx + 4, sy - hh + 12, 14, 3, "#000000", 'opacity="0.3"')]
+            bx += 28
+    B += [R(240, 214, 50, 6, "#2a2f3d"), R(262, 130, 6, 90, "#2a2f3d"), '<polygon points="228,138 300,138 280,98 250,98" fill="#e8c53a"/>',
+          '<polygon points="228,138 300,138 340,260 200,260" fill="#e8c53a" opacity="0.07" class="fl"/>']
+    B += [R(280, 262, 400, 14, "#7a5230"), R(280, 276, 400, 6, "#5d3f26"), R(296, 282, 14, 48, "#5d3f26"), R(650, 282, 14, 48, "#5d3f26")]
+    log = list(d["log"][:8]);
+    while len(log) < 8: log += log
+    n = len(log); H = n * 14
+    css = f"@keyframes scroll{{to{{transform:translateY(-{H}px)}}}}.sc{{animation:scroll {n * 1.8}s linear infinite}}"
+    B += [R(360, 96, 250, 150, "#3b4252"), R(368, 104, 234, 134, "#0b1020"), R(470, 246, 30, 16, "#3b4252"), R(445, 258, 80, 6, "#3b4252"),
+          '<clipPath id="scr"><rect x="374" y="108" width="224" height="110"/></clipPath><g clip-path="url(#scr)"><g class="sc">']
+    for off in (0, H):
+        for i, line in enumerate(log):
+            B.append(f'<text x="376" y="{124 + off + i * 14}" font-family="{FONT}" font-size="10" fill="#3ddc84">{esc(line[:36])}</text>')
+    B += ['</g></g>', R(368, 220, 234, 18, "#0b1020"),
+          f'<text x="376" y="233" font-family="{FONT}" font-size="10" fill="#3ddc84">$</text>', R(388, 224, 6, 10, "#3ddc84", 'class="bk"')]
+    B += [R(500, 292, 56, 10, "#2a2f3d"), R(524, 302, 8, 28, "#2a2f3d"), R(504, 330, 48, 6, "#2a2f3d"),
+          R(612, 244, 22, 18, "#e6edf3"), R(634, 249, 7, 8, "none", 'stroke="#e6edf3" stroke-width="3"'),
+          R(616, 236, 3, 6, "#ffffff", 'class="st"'), R(624, 236, 3, 6, "#ffffff", 'class="st" style="animation-delay:-1.2s"'),
+          R(0, 320, 900, 12, "#6b4a30"), R(0, 332, 900, 88, "#5a3d2b")]
+    for y in range(344, 420, 22): B.append(R(0, y, 900, 2, "#4a3223"))
+    for x in range(40, 900, 110): B.append(R(x, 332, 2, 88, "#4a3223"))
+    B += [R(150, 280, 44, 50, "#b5603c"), R(146, 276, 52, 8, "#c97246"),
+          '<g class="sw" style="transform-origin:172px 278px">', R(168, 214, 8, 62, "#2f9e4f"), R(130, 230, 40, 10, "#3dbd6a"), R(176, 246, 40, 10, "#3dbd6a"),
+          R(140, 258, 30, 8, "#2f9e4f"), R(160, 202, 24, 12, "#3dbd6a"), '</g>']
+    B += ['<g class="br">', R(700, 346, 78, 22, "#d9822b"), R(768, 332, 26, 24, "#d9822b"), R(768, 326, 8, 8, "#d9822b"), R(786, 326, 8, 8, "#d9822b"),
+          R(690, 350, 14, 6, "#d9822b"), R(712, 346, 8, 22, "#f0b070"), R(738, 346, 8, 22, "#f0b070"), '</g>']
+    for k in range(3):
+        B.append(f'<text x="800" y="330" font-family="{FONT}" font-size="{14 + k * 2}" fill="#8a96ad" class="zz" style="animation-delay:{k}s">z</text>')
+    B.append(f'<text x="888" y="410" text-anchor="end" font-family="{FONT}" font-size="10" fill="#ffffff" opacity="0.5">pixel studio</text>')
+    return (svg(900, 420, "".join(B), css))
+
+def about(d):
+    B = [R(0, 0, 900, 150, CARD, f'rx="12"'), f'<rect x="1" y="1" width="898" height="148" rx="12" fill="none" stroke="{LINE}" stroke-width="2"/>',
+         f'<text x="32" y="40" font-family="{FONT}" font-size="14" fill="{GREEN}">&gt; ABOUT</text>',
+         f'<text x="32" y="78" font-family="{FONT}" font-size="28" font-weight="bold" fill="{TEXT}">{esc(NAME)}</text>',
+         f'<text x="32" y="104" font-family="{FONT}" font-size="14" fill="{TEXT}">{esc(TAGLINE)} {esc(STATUS)}</text>',
+         f'<text x="32" y="130" font-family="{FONT}" font-size="12" fill="{MUTED}">{CITY} · {d["followers"]} followers · {d["repos"]} repositories · ★ {d["stars"]} stars</text>',
+         R(780, 28, 92, 92, "#ffffff"), R(784, 32, 84, 84, "#0b0f1c"), avatar(786, 34, 80), R(779, 27, 94, 94, "none", f'stroke="{GREEN}" stroke-width="2" class="pl"')]
+    return (svg(900, 150, "".join(B)))
+
+def hud(d):
+    B = [R(0, 0, 900, 84, CARD), f'<rect x="1" y="1" width="898" height="82" fill="none" stroke="{LINE}" stroke-width="2"/>']
+    for i, (n, l) in enumerate([(f'{d["commits"]:,}', "COMMITS"), (d["prs"], "PULL REQS"), (d["stars"], "STARS"), (f'{d["best"]}D', "BEST STREAK")]):
+        x = 32 + i * 215
+        B += [f'<text x="{x}" y="46" font-family="{FONT}" font-size="38" font-weight="bold" fill="{TEXT}">{n}</text>',
+              f'<text x="{x}" y="68" font-family="{FONT}" font-size="13" fill="{MUTED}" letter-spacing="1">{l}</text>']
+    return (svg(900, 84, "".join(B)))
+
+def header(title, name=None):
+    return (svg(900, 44, f'<text x="8" y="30" font-family="{FONT}" font-size="22" fill="{GREEN}">&gt; {esc(title.upper())}</text>'
+        f'<line x1="190" y1="22" x2="900" y2="22" stroke="{GREEN}" stroke-width="2" stroke-dasharray="4 6" opacity="0.5" class="dh"/>'))
+
+def card(d, i):
+    if True:
+        name, desc, stars, lang = d["pinned"][i]
+        lines = textwrap.wrap(desc, 38)
+        if len(lines) > 3: lines = lines[:3]; lines[2] = lines[2][:35].rstrip() + "…"
+        B = [R(0, 0, 440, 130, CARD, 'rx="10"'), f'<rect x="1" y="1" width="438" height="128" rx="10" fill="none" stroke="{LINE}" stroke-width="2"/>',
+             f'<g class="fy" style="animation-delay:-{i * 0.7:.1f}s">', identicon(name, 18, 20, 12), '</g>', R(30, 90, 36, 3, "#000000", 'class="shd"'),
+             f'<text x="98" y="34" font-family="{FONT}" font-size="15" font-weight="bold" fill="{TEXT}">{esc(name)}</text>']
+        for j, ln in enumerate(lines):
+            B.append(f'<text x="98" y="{56 + j * 16}" font-family="{FONT}" font-size="12" fill="{MUTED}">{esc(ln)}</text>')
+        B.append(f'<text x="98" y="118" font-family="{FONT}" font-size="14" fill="{GREEN}">★ {stars}</text>')
+        if lang:
+            B += [R(330, 108, 10, 10, LANG_COLORS.get(lang, "#8b949e")), f'<text x="346" y="118" font-family="{FONT}" font-size="12" fill="{MUTED}">{esc(lang)}</text>']
+        return (svg(440, 130, "".join(B)))
+
+def activity(d):
+    weeks = d["weeks"]
+    if not weeks:
+        import random; random.seed(7)
+        weeks = [[random.choice([0, 0, 1, 2, 3, 6, 11]) for _ in range(7)] for _ in range(26)]
+    lv = lambda c: ["#161b22", "#0e4429", "#006d32", "#26a641", "#39d353"][0 if c == 0 else 1 if c < 3 else 2 if c < 6 else 3 if c < 10 else 4]
+    B = [R(0, 0, 900, 220, CARD, 'rx="12"'), f'<rect x="1" y="1" width="898" height="218" rx="12" fill="none" stroke="{LINE}" stroke-width="2"/>',
+         f'<text x="32" y="40" font-family="{FONT}" font-size="14" fill="{GREEN}">&gt; ACTIVITY</text>']
+    for wi, w in enumerate(weeks):
+        for di, c in enumerate(w): B.append(R(32 + wi * 17, 64 + di * 17, 14, 14, lv(c), f'rx="2" class="pl" style="animation-delay:{wi * 0.15 + di * 0.04:.2f}s;animation-duration:4s"'))
+    for i, (l, v) in enumerate([("CURRENT STREAK", f'{d["cur"]} days'), ("BEST STREAK", f'{d["best"]} days'), ("THIS YEAR", f'{d["year"]:,}')]):
+        y = 78 + i * 50
+        B += [f'<text x="560" y="{y}" font-family="{FONT}" font-size="11" fill="{MUTED}" letter-spacing="1">{l}</text>',
+              f'<text x="560" y="{y + 24}" font-family="{FONT}" font-size="20" font-weight="bold" fill="{TEXT}">{v}</text>']
+    return (svg(900, 220, "".join(B)))
+
+def render(q):
+    global USER
+    sec = q.get("section", "room")
+    USER = os.environ.get("GH_USER", "guneshbari")   # locked to the owner: nobody can spend your API quota
+    d = dict(FALLBACK)
+    if sec == "header": return header(q.get("title", "Projects"))
+    load_core(d)
+    if sec == "room": load_log(d); return room(d)
+    if sec == "about": return about(d)
+    if sec == "hud": load_years(d); return hud(d)
+    if sec == "card": return card(d, int(q.get("i", 0)))
+    if sec == "activity": load_years(d); return activity(d)
+    raise ValueError("unknown section")
+
+from http.server import BaseHTTPRequestHandler
+from urllib.parse import urlparse, parse_qs
+
+class handler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        q = {k: v[0] for k, v in parse_qs(urlparse(self.path).query).items()}
+        try: body = render(q)
+        except Exception as e:
+            body = svg(600, 40, f'<text x="8" y="26" font-family="{FONT}" font-size="14" fill="#f85149">pixel-studio error: {esc(str(e))}</text>')
+        self.send_response(200)
+        self.send_header("Content-Type", "image/svg+xml; charset=utf-8")
+        # GitHub re-checks on every view; Vercel's edge serves a <=60s-old copy so your API quota is safe
+        self.send_header("Cache-Control", "public, max-age=0, s-maxage=60, stale-while-revalidate=300")
+        self.end_headers(); self.wfile.write(body.encode("utf-8"))
+
+if __name__ == "__main__":
+    os.makedirs("preview", exist_ok=True)
+    for name, q in [("room", {"section": "room"}), ("about", {"section": "about"}), ("hud", {"section": "hud"}), ("header", {"section": "header"}),
+                    ("card", {"section": "card", "i": "0"}), ("activity", {"section": "activity"})]:
+        open(f"preview/{name}.svg", "w").write(render(q))
+    print("preview/ written")
