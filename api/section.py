@@ -231,7 +231,18 @@ def room(d):
     log = log[:6]
     line_h = 13
     loop_h = len(log) * line_h
-    css = f"@keyframes scroll{{to{{transform:translateY(-{loop_h}px)}}}}.sc{{animation:scroll {len(log) * 2.2}s linear infinite}}"
+    css = f"""@keyframes scroll{{to{{transform:translateY(-{loop_h}px)}}}}
+.sc{{animation:scroll {len(log) * 2.2}s linear infinite}}
+@keyframes cat-patrol{{0%,100%{{transform:translateX(0)}}50%{{transform:translateX(112px)}}}}
+@keyframes cat-legs{{0%,100%{{transform:translateY(0)}}50%{{transform:translateY(-4px)}}}}
+@keyframes cat-tail{{0%,100%{{transform:rotate(-8deg)}}50%{{transform:rotate(18deg)}}}}
+@keyframes cat-sleep{{0%,100%{{transform:scaleY(1)}}50%{{transform:scaleY(.94)}}}}
+.cat-walk{{animation:cat-patrol 11s ease-in-out infinite}}
+.cat-leg-a{{animation:cat-legs .34s ease-in-out infinite}}
+.cat-leg-b{{animation:cat-legs .34s ease-in-out infinite reverse}}
+.cat-tail{{animation:cat-tail .8s ease-in-out infinite;transform-box:fill-box;transform-origin:100% 100%}}
+.cat-snooze{{animation:cat-sleep 3.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center bottom}}
+"""
     B += ['<clipPath id="scr"><rect x="339" y="132" width="222" height="88"/></clipPath>',
           '<text x="345" y="121" font-family="' + FONT + '" font-size="10" fill="#ffffff">$ git log --oneline</text>',
           '<g clip-path="url(#scr)"><g class="sc">']
@@ -244,10 +255,24 @@ def room(d):
     B += [R(150, 280, 44, 50, "#b5603c"), R(146, 276, 52, 8, "#c97246"),
           '<g class="sw" style="transform-origin:172px 278px">', R(168, 214, 8, 62, "#2f9e4f"), R(130, 230, 40, 10, "#3dbd6a"), R(176, 246, 40, 10, "#3dbd6a"),
           R(140, 258, 30, 8, "#2f9e4f"), R(160, 202, 24, 12, "#3dbd6a"), '</g>']
-    B += ['<g class="br">', R(770, 346, 78, 22, "#d9822b"), R(838, 332, 26, 24, "#d9822b"), R(838, 326, 8, 8, "#d9822b"), R(856, 326, 8, 8, "#d9822b"),
-          R(760, 350, 14, 6, "#d9822b"), R(782, 346, 8, 22, "#f0b070"), R(808, 346, 8, 22, "#f0b070"), '</g>']
-    for k in range(3):
-        B.append(f'<text x="880" y="330" font-family="{FONT}" font-size="{14 + k * 2}" fill="#8a96ad" class="zz" style="animation-delay:{k}s">z</text>')
+    if day:
+        B += ['<g class="cat-walk">',
+              '<g class="cat-tail">', R(650, 293, 18, 6, "#d9822b"), R(646, 286, 8, 8, "#d9822b"), '</g>',
+              R(666, 290, 58, 24, "#d9822b"), R(714, 280, 26, 24, "#d9822b"),
+              R(716, 274, 8, 8, "#d9822b"), R(730, 274, 8, 8, "#d9822b"),
+              R(734, 288, 3, 3, "#30251f"), R(741, 295, 5, 2, "#f0b070"),
+              '<g class="cat-leg-a">', R(674, 310, 8, 10, "#d9822b"), R(716, 310, 8, 10, "#d9822b"), '</g>',
+              '<g class="cat-leg-b">', R(690, 310, 8, 10, "#f0b070"), R(728, 310, 8, 10, "#f0b070"), '</g>',
+              '</g>']
+    else:
+        B += ['<g class="cat-snooze">',
+              R(766, 296, 62, 22, "#d9822b"), R(780, 290, 44, 18, "#e08b35"),
+              R(814, 282, 24, 24, "#d9822b"), R(814, 276, 8, 8, "#d9822b"), R(830, 276, 8, 8, "#d9822b"),
+              R(820, 292, 3, 3, "#30251f"), R(826, 298, 5, 2, "#f0b070"),
+              '<path d="M770 307 Q752 304 760 292 Q766 286 772 294" fill="none" stroke="#d9822b" stroke-width="7" stroke-linecap="square"/>',
+              '</g>']
+        for k in range(3):
+            B.append(f'<text x="{850 + k * 7}" y="{292 - k * 12}" font-family="{FONT}" font-size="{14 + k * 2}" fill="#8a96ad" class="zz" style="animation-delay:{k}s">z</text>')
     return svg(900, 420, "".join(B), css)
 
 def about(d):
