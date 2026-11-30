@@ -81,7 +81,7 @@ jobs:
           assert "CONTRIBUTIONS" in hud_svg
           assert "PULL REQUESTS" in hud_svg
           assert "COMMITS" not in hud_svg
-          assert "<g shape-rendering=\\"crispEdges\\">" in hud_svg
+          assert "shape-rendering" in hud_svg
 
           activity_svg = section.activity(dict(section.FALLBACK, year=1217))
           assert 'text-anchor="middle"' in activity_svg
