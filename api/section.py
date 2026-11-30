@@ -233,13 +233,17 @@ def room(d):
     loop_h = len(log) * line_h
     css = f"""@keyframes scroll{{to{{transform:translateY(-{loop_h}px)}}}}
 .sc{{animation:scroll {len(log) * 2.2}s linear infinite}}
-@keyframes cat-patrol{{0%,100%{{transform:translateX(0)}}50%{{transform:translateX(112px)}}}}
-@keyframes cat-legs{{0%,100%{{transform:translateY(0)}}50%{{transform:translateY(-4px)}}}}
+@keyframes cat-patrol{{0%,12%,100%{{transform:translateX(0)}}38%,62%{{transform:translateX(112px)}}50%{{transform:translateX(112px)}}}}
+@keyframes cat-legs{{0%,12%,38%,50%,62%,100%{{transform:translateY(0)}}24%,74%{{transform:translateY(-4px)}}}}
+@keyframes cat-look{{0%,12%,38%,50%,62%,100%{{transform:rotate(0)}}18%,24%{{transform:rotate(-12deg)}}68%,74%{{transform:rotate(10deg)}}}}
+@keyframes cat-pose{{0%,12%,38%,50%,62%,100%{{transform:scaleY(1)}}43%,47%,88%,92%{{transform:scaleY(.88)}}}}
 @keyframes cat-tail{{0%,100%{{transform:rotate(-8deg)}}50%{{transform:rotate(18deg)}}}}
 @keyframes cat-sleep{{0%,100%{{transform:scaleY(1)}}50%{{transform:scaleY(.94)}}}}
-.cat-walk{{animation:cat-patrol 11s ease-in-out infinite}}
-.cat-leg-a{{animation:cat-legs .34s ease-in-out infinite}}
-.cat-leg-b{{animation:cat-legs .34s ease-in-out infinite reverse}}
+.cat-walk{{animation:cat-patrol 14s ease-in-out infinite}}
+.cat-pose{{animation:cat-pose 14s ease-in-out infinite;transform-box:fill-box;transform-origin:center bottom}}
+.cat-leg-a{{animation:cat-legs 14s ease-in-out infinite}}
+.cat-leg-b{{animation:cat-legs 14s ease-in-out infinite reverse}}
+.cat-head{{animation:cat-look 14s ease-in-out infinite;transform-box:fill-box;transform-origin:left bottom}}
 .cat-tail{{animation:cat-tail .8s ease-in-out infinite;transform-box:fill-box;transform-origin:100% 100%}}
 .cat-snooze{{animation:cat-sleep 3.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center bottom}}
 """
@@ -256,14 +260,15 @@ def room(d):
           '<g class="sw" style="transform-origin:172px 278px">', R(168, 214, 8, 62, "#2f9e4f"), R(130, 230, 40, 10, "#3dbd6a"), R(176, 246, 40, 10, "#3dbd6a"),
           R(140, 258, 30, 8, "#2f9e4f"), R(160, 202, 24, 12, "#3dbd6a"), '</g>']
     if day:
-        B += ['<g class="cat-walk">',
+        B += ['<g class="cat-walk"><g class="cat-pose">',
               '<g class="cat-tail">', R(650, 293, 18, 6, "#d9822b"), R(646, 286, 8, 8, "#d9822b"), '</g>',
-              R(666, 290, 58, 24, "#d9822b"), R(714, 280, 26, 24, "#d9822b"),
+              R(666, 290, 58, 24, "#d9822b"),
+              '<g class="cat-head">', R(714, 280, 26, 24, "#d9822b"),
               R(716, 274, 8, 8, "#d9822b"), R(730, 274, 8, 8, "#d9822b"),
-              R(734, 288, 3, 3, "#30251f"), R(741, 295, 5, 2, "#f0b070"),
+              R(734, 288, 3, 3, "#30251f"), R(741, 295, 5, 2, "#f0b070"), '</g>',
               '<g class="cat-leg-a">', R(674, 310, 8, 10, "#d9822b"), R(716, 310, 8, 10, "#d9822b"), '</g>',
               '<g class="cat-leg-b">', R(690, 310, 8, 10, "#f0b070"), R(728, 310, 8, 10, "#f0b070"), '</g>',
-              '</g>']
+              '</g></g>']
     else:
         B += ['<g class="cat-snooze">',
               R(766, 296, 62, 22, "#d9822b"), R(780, 290, 44, 18, "#e08b35"),
