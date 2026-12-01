@@ -225,6 +225,38 @@ def room(d):
     # Monitor is centered on the canvas and desk
     B += [R(325, 96, 250, 150, "#3b4252"), R(333, 104, 234, 134, "#0b1020"),
           R(435, 246, 30, 16, "#3b4252"), R(410, 258, 80, 6, "#3b4252")]
+
+    # Compact gaming PC tower on the right side of the desk
+    B += ['<g class="gaming-pc">',
+          R(590, 174, 48, 86, "#202938", 'rx="3" stroke="#65758b" stroke-width="2"'),
+          R(595, 179, 38, 76, "#101722"),
+          '<circle cx="614" cy="198" r="13" fill="#1b2635" stroke="#4dd7ff" stroke-width="2"/>',
+          '<g class="pc-fan" style="transform-origin:614px 198px">',
+          '<path d="M614 195 Q619 184 622 191 Q622 196 616 199 M617 199 Q628 202 621 208 Q616 210 614 201 M612 200 Q601 208 601 201 Q602 196 612 197" fill="#75dfff"/>',
+          '<circle cx="614" cy="198" r="3" fill="#dce8f4"/>',
+          '</g>',
+          '<circle cx="614" cy="231" r="13" fill="#1b2635" stroke="#b16cff" stroke-width="2"/>',
+          '<g class="pc-fan" style="transform-origin:614px 231px">',
+          '<path d="M614 228 Q619 217 622 224 Q622 229 616 232 M617 232 Q628 235 621 241 Q616 243 614 234 M612 233 Q601 241 601 234 Q602 229 612 230" fill="#c6a0ff"/>',
+          '<circle cx="614" cy="231" r="3" fill="#dce8f4"/>',
+          '</g>',
+          '<circle cx="629" cy="182" r="2" fill="#5ee6a8"/>',
+          '</g>']
+
+    # Mug and headphones occupy the remaining desk space without obscuring the monitor
+    B += ['<g class="coffee-mug">',
+          R(526, 248, 22, 12, "#d7e0e8", 'stroke="#526174" stroke-width="2"'),
+          '<ellipse cx="537" cy="248" rx="11" ry="3" fill="#6b422c"/>',
+          '<path d="M548 250 Q559 248 555 256 Q553 260 548 258" fill="none" stroke="#d7e0e8" stroke-width="4"/>',
+          '<path d="M532 243 Q527 237 533 232 M541 243 Q547 236 541 230" fill="none" stroke="#c5d3df" stroke-width="2" stroke-linecap="square" class="st"/>',
+          '</g>',
+          '<g class="headphones">',
+          '<path d="M565 248 V245 Q565 233 578 233 Q591 233 591 245 V248" fill="none" stroke="#252d3a" stroke-width="6"/>',
+          R(561, 246, 8, 14, "#3b4252", 'stroke="#65758b" stroke-width="1"'),
+          R(587, 246, 8, 14, "#3b4252", 'stroke="#65758b" stroke-width="1"'),
+          R(563, 250, 4, 7, "#57c7ff"),
+          R(589, 250, 4, 7, "#b16cff"),
+          '</g>']
     log = list(d["log"][:6])
     if not log: log = ["No recent commits found"]
     while len(log) < 6: log += log
@@ -239,6 +271,11 @@ def room(d):
 @keyframes cat-pose{{0%,12%,38%,50%,62%,100%{{transform:scaleY(1)}}43%,47%,88%,92%{{transform:scaleY(.88)}}}}
 @keyframes cat-tail{{0%,100%{{transform:rotate(-8deg)}}50%{{transform:rotate(18deg)}}}}
 @keyframes cat-sleep{{0%,100%{{transform:scaleY(1)}}50%{{transform:scaleY(.94)}}}}
+@keyframes cat-direction{{0%,49.99%,100%{{transform:scaleX(1)}}50%,99.99%{{transform:scaleX(-1)}}}}
+@keyframes room-scene{{0%,100%{{transform:translateY(0)}}50%{{transform:translateY(-2px)}}}}
+.room-scene{{animation:room-scene 18s ease-in-out infinite;transform-box:fill-box;transform-origin:center}}
+.cat-direction{{animation:cat-direction 14s step-end infinite;transform-box:fill-box;transform-origin:center}}
+.pc-fan{{animation:spin 2.6s linear infinite;transform-box:fill-box;transform-origin:center}}
 .cat-walk{{animation:cat-patrol 14s ease-in-out infinite}}
 .cat-pose{{animation:cat-pose 14s ease-in-out infinite;transform-box:fill-box;transform-origin:center bottom}}
 .cat-leg-a{{animation:cat-legs 14s ease-in-out infinite}}
@@ -260,7 +297,7 @@ def room(d):
           '<g class="sw" style="transform-origin:172px 278px">', R(168, 214, 8, 62, "#2f9e4f"), R(130, 230, 40, 10, "#3dbd6a"), R(176, 246, 40, 10, "#3dbd6a"),
           R(140, 258, 30, 8, "#2f9e4f"), R(160, 202, 24, 12, "#3dbd6a"), '</g>']
     if day:
-        B += ['<g class="cat-walk"><g class="cat-pose">',
+        B += ['<g class="cat-walk"><g class="cat-direction"><g class="cat-pose">',
               '<g class="cat-tail">', R(650, 293, 18, 6, "#d9822b"), R(646, 286, 8, 8, "#d9822b"), '</g>',
               R(666, 290, 58, 24, "#d9822b"),
               '<g class="cat-head">', R(714, 280, 26, 24, "#d9822b"),
@@ -268,7 +305,7 @@ def room(d):
               R(734, 288, 3, 3, "#30251f"), R(741, 295, 5, 2, "#f0b070"), '</g>',
               '<g class="cat-leg-a">', R(674, 310, 8, 10, "#d9822b"), R(716, 310, 8, 10, "#d9822b"), '</g>',
               '<g class="cat-leg-b">', R(690, 310, 8, 10, "#f0b070"), R(728, 310, 8, 10, "#f0b070"), '</g>',
-              '</g></g>']
+              '</g></g></g>']
     else:
         B += ['<g class="cat-snooze">',
               R(766, 296, 62, 22, "#d9822b"), R(780, 290, 44, 18, "#e08b35"),
@@ -278,7 +315,8 @@ def room(d):
               '</g>']
         for k in range(3):
             B.append(f'<text x="{850 + k * 7}" y="{292 - k * 12}" font-family="{FONT}" font-size="{14 + k * 2}" fill="#8a96ad" class="zz" style="animation-delay:{k}s">z</text>')
-    return svg(900, 420, "".join(B), css)
+    scene = B[0] + '<g class="room-scene">' + "".join(B[1:]) + '</g>'
+    return svg(900, 420, scene, css)
 
 def about(d):
     B = [R(0, 0, 900, 150, CARD, 'rx="12"'), f'<rect x="1" y="1" width="898" height="148" rx="12" fill="none" stroke="{LINE}" stroke-width="2"/>',
