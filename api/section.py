@@ -225,6 +225,38 @@ def room(d):
     # Monitor is centered on the canvas and desk
     B += [R(325, 96, 250, 150, "#3b4252"), R(333, 104, 234, 134, "#0b1020"),
           R(435, 246, 30, 16, "#3b4252"), R(410, 258, 80, 6, "#3b4252")]
+
+    # Compact gaming PC tower on the right side of the desk
+    B += ['<g class="gaming-pc">',
+          R(590, 174, 48, 86, "#202938", 'rx="3" stroke="#65758b" stroke-width="2"'),
+          R(595, 179, 38, 76, "#101722"),
+          '<circle cx="614" cy="198" r="13" fill="#1b2635" stroke="#4dd7ff" stroke-width="2"/>',
+          '<g class="pc-fan" style="transform-origin:614px 198px">',
+          '<path d="M614 195 Q619 184 622 191 Q622 196 616 199 M617 199 Q628 202 621 208 Q616 210 614 201 M612 200 Q601 208 601 201 Q602 196 612 197" fill="#75dfff"/>',
+          '<circle cx="614" cy="198" r="3" fill="#dce8f4"/>',
+          '</g>',
+          '<circle cx="614" cy="231" r="13" fill="#1b2635" stroke="#b16cff" stroke-width="2"/>',
+          '<g class="pc-fan" style="transform-origin:614px 231px">',
+          '<path d="M614 228 Q619 217 622 224 Q622 229 616 232 M617 232 Q628 235 621 241 Q616 243 614 234 M612 233 Q601 241 601 234 Q602 229 612 230" fill="#c6a0ff"/>',
+          '<circle cx="614" cy="231" r="3" fill="#dce8f4"/>',
+          '</g>',
+          '<circle cx="629" cy="182" r="2" fill="#5ee6a8"/>',
+          '</g>']
+
+    # Mug and headphones occupy the remaining desk space without obscuring the monitor
+    B += ['<g class="coffee-mug">',
+          R(526, 244, 22, 17, "#d7e0e8", 'stroke="#526174" stroke-width="2"'),
+          '<ellipse cx="537" cy="244" rx="11" ry="3" fill="#6b422c"/>',
+          '<path d="M548 247 Q559 245 555 254 Q553 258 548 256" fill="none" stroke="#d7e0e8" stroke-width="4"/>',
+          '<path d="M532 239 Q527 233 533 228 M541 239 Q547 232 541 226" fill="none" stroke="#c5d3df" stroke-width="2" stroke-linecap="square" class="st"/>',
+          '</g>',
+          '<g class="headphones">',
+          '<path d="M565 245 V235 Q565 222 578 222 Q591 222 591 235 V245" fill="none" stroke="#252d3a" stroke-width="6"/>',
+          R(561, 240, 8, 16, "#3b4252", 'stroke="#65758b" stroke-width="1"'),
+          R(587, 240, 8, 16, "#3b4252", 'stroke="#65758b" stroke-width="1"'),
+          R(563, 244, 4, 8, "#57c7ff"),
+          R(589, 244, 4, 8, "#b16cff"),
+          '</g>']
     log = list(d["log"][:6])
     if not log: log = ["No recent commits found"]
     while len(log) < 6: log += log
@@ -243,6 +275,7 @@ def room(d):
 @keyframes room-scene{{0%,100%{{transform:translateY(0)}}50%{{transform:translateY(-2px)}}}}
 .room-scene{{animation:room-scene 18s ease-in-out infinite;transform-box:fill-box;transform-origin:center}}
 .cat-direction{{animation:cat-direction 14s step-end infinite;transform-box:fill-box;transform-origin:center}}
+.pc-fan{{animation:spin 2.6s linear infinite;transform-box:fill-box;transform-origin:center}}
 .cat-walk{{animation:cat-patrol 14s ease-in-out infinite}}
 .cat-pose{{animation:cat-pose 14s ease-in-out infinite;transform-box:fill-box;transform-origin:center bottom}}
 .cat-leg-a{{animation:cat-legs 14s ease-in-out infinite}}
