@@ -71,6 +71,17 @@ jobs:
           assert "$ git log --oneline" in room_svg
           assert "abc1234 sample commit" in room_svg
           assert "pixel studio" not in room_svg.lower()
+          assert "cat-snooze" in room_svg
+          assert "room-scene" in room_svg
+          assert ">z</text>" in room_svg
+
+          section.weather = lambda: (True, "clear")
+          day_room_svg = section.room(dict(section.FALLBACK, log=["abc1234 sample commit"]))
+          assert "cat-walk" in day_room_svg
+          assert "cat-legs" in day_room_svg
+          assert "cat-direction" in day_room_svg
+          assert "room-scene" in day_room_svg
+          assert ">z</text>" not in day_room_svg
 
           about_svg = section.about(dict(section.FALLBACK))
           assert "Currently working on IntelliCache." in about_svg
@@ -85,6 +96,8 @@ jobs:
           activity_svg = section.activity(dict(section.FALLBACK, year=1217))
           assert 'text-anchor="middle"' in activity_svg
           assert "LAST 12 MONTHS" in activity_svg
+
+          assert "@media (prefers-reduced-motion:reduce)" in section.STYLE
 
           print("All SVG, pixel-metric, terminal, layout and streak tests passed.")
           PY
