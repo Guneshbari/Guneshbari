@@ -245,17 +245,17 @@ def room(d):
 
     # Mug and headphones occupy the remaining desk space without obscuring the monitor
     B += ['<g class="coffee-mug">',
-          R(526, 244, 22, 17, "#d7e0e8", 'stroke="#526174" stroke-width="2"'),
-          '<ellipse cx="537" cy="244" rx="11" ry="3" fill="#6b422c"/>',
-          '<path d="M548 247 Q559 245 555 254 Q553 258 548 256" fill="none" stroke="#d7e0e8" stroke-width="4"/>',
-          '<path d="M532 239 Q527 233 533 228 M541 239 Q547 232 541 226" fill="none" stroke="#c5d3df" stroke-width="2" stroke-linecap="square" class="st"/>',
+          R(526, 248, 22, 12, "#d7e0e8", 'stroke="#526174" stroke-width="2"'),
+          '<ellipse cx="537" cy="248" rx="11" ry="3" fill="#6b422c"/>',
+          '<path d="M548 250 Q559 248 555 256 Q553 260 548 258" fill="none" stroke="#d7e0e8" stroke-width="4"/>',
+          '<path d="M532 243 Q527 237 533 232 M541 243 Q547 236 541 230" fill="none" stroke="#c5d3df" stroke-width="2" stroke-linecap="square" class="st"/>',
           '</g>',
           '<g class="headphones">',
-          '<path d="M565 245 V235 Q565 222 578 222 Q591 222 591 235 V245" fill="none" stroke="#252d3a" stroke-width="6"/>',
-          R(561, 240, 8, 16, "#3b4252", 'stroke="#65758b" stroke-width="1"'),
-          R(587, 240, 8, 16, "#3b4252", 'stroke="#65758b" stroke-width="1"'),
-          R(563, 244, 4, 8, "#57c7ff"),
-          R(589, 244, 4, 8, "#b16cff"),
+          '<path d="M565 248 V245 Q565 233 578 233 Q591 233 591 245 V248" fill="none" stroke="#252d3a" stroke-width="6"/>',
+          R(561, 246, 8, 14, "#3b4252", 'stroke="#65758b" stroke-width="1"'),
+          R(587, 246, 8, 14, "#3b4252", 'stroke="#65758b" stroke-width="1"'),
+          R(563, 250, 4, 7, "#57c7ff"),
+          R(589, 250, 4, 7, "#b16cff"),
           '</g>']
     log = list(d["log"][:6])
     if not log: log = ["No recent commits found"]
