@@ -18,7 +18,7 @@
 <img width="100%" alt="Connect with Gunesh Bari" src="https://guneshbari-readme-server.vercel.app/api/section?section=header&title=Connect">
 
 <p align="center">
-  <a href="mailto:guneshbari2005@gmail.com">guneshbari2005@gmail.com</a>
-  &nbsp;·&nbsp;
-  <a href="https://www.linkedin.com/in/gunesh-bari/">LinkedIn</a>
+  <a href="mailto:guneshbari2005@gmail.com"><img alt="Gmail" src="https://img.shields.io/badge/Gmail-EA4335?style=for-the-badge&logo=gmail&logoColor=white"></a>
+  &nbsp;
+  <a href="https://www.linkedin.com/in/gunesh-bari/"><img alt="LinkedIn" src="https://img.shields.io/badge/LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white"></a>
 </p>
