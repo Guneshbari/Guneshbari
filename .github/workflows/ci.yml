@@ -81,6 +81,9 @@ jobs:
           assert "cat-legs" in day_room_svg
           assert "gaming-pc" in day_room_svg
           assert day_room_svg.count('class="pc-fan"') == 2
+          assert 'transform="translate(614 198)"' in day_room_svg
+          assert 'transform="translate(614 231)"' in day_room_svg
+          assert "transform-origin:614px" not in day_room_svg
           assert "coffee-mug" in day_room_svg
           assert "headphones" in day_room_svg
           assert "cat-direction" in day_room_svg
@@ -96,6 +99,10 @@ jobs:
           assert "PULL REQUESTS" in hud_svg
           assert "COMMITS" not in hud_svg
           assert "shape-rendering" in hud_svg
+
+          readme = Path("README.md").read_text()
+          assert "logo=gmail" in readme
+          assert "logo=linkedin" in readme
 
           activity_svg = section.activity(dict(section.FALLBACK, year=1217))
           assert 'text-anchor="middle"' in activity_svg
