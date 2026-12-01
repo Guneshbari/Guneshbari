@@ -231,15 +231,15 @@ def room(d):
           R(590, 174, 48, 86, "#202938", 'rx="3" stroke="#65758b" stroke-width="2"'),
           R(595, 179, 38, 76, "#101722"),
           '<circle cx="614" cy="198" r="13" fill="#1b2635" stroke="#4dd7ff" stroke-width="2"/>',
-          '<g class="pc-fan" style="transform-origin:614px 198px">',
-          '<path d="M614 195 Q619 184 622 191 Q622 196 616 199 M617 199 Q628 202 621 208 Q616 210 614 201 M612 200 Q601 208 601 201 Q602 196 612 197" fill="#75dfff"/>',
-          '<circle cx="614" cy="198" r="3" fill="#dce8f4"/>',
-          '</g>',
+          '<g transform="translate(614 198)"><g class="pc-fan">',
+          '<rect x="-11" y="-11" width="22" height="22" fill="none"/>',
+          '<path d="M0 -2 C-1 -5 0 -10 3 -10 C6 -9 5 -5 2 0 C5 -1 10 0 10 3 C9 6 5 5 0 2 C1 5 0 10 -3 10 C-6 9 -5 5 -2 0 C-5 1 -10 0 -10 -3 C-9 -6 -5 -5 0 -2Z" fill="#75dfff"/>',
+          '</g><circle r="3" fill="#dce8f4"/></g>',
           '<circle cx="614" cy="231" r="13" fill="#1b2635" stroke="#b16cff" stroke-width="2"/>',
-          '<g class="pc-fan" style="transform-origin:614px 231px">',
-          '<path d="M614 228 Q619 217 622 224 Q622 229 616 232 M617 232 Q628 235 621 241 Q616 243 614 234 M612 233 Q601 241 601 234 Q602 229 612 230" fill="#c6a0ff"/>',
-          '<circle cx="614" cy="231" r="3" fill="#dce8f4"/>',
-          '</g>',
+          '<g transform="translate(614 231)"><g class="pc-fan">',
+          '<rect x="-11" y="-11" width="22" height="22" fill="none"/>',
+          '<path d="M0 -2 C-1 -5 0 -10 3 -10 C6 -9 5 -5 2 0 C5 -1 10 0 10 3 C9 6 5 5 0 2 C1 5 0 10 -3 10 C-6 9 -5 5 -2 0 C-5 1 -10 0 -10 -3 C-9 -6 -5 -5 0 -2Z" fill="#c6a0ff"/>',
+          '</g><circle r="3" fill="#dce8f4"/></g>',
           '<circle cx="629" cy="182" r="2" fill="#5ee6a8"/>',
           '</g>']
 
@@ -275,7 +275,7 @@ def room(d):
 @keyframes room-scene{{0%,100%{{transform:translateY(0)}}50%{{transform:translateY(-2px)}}}}
 .room-scene{{animation:room-scene 18s ease-in-out infinite;transform-box:fill-box;transform-origin:center}}
 .cat-direction{{animation:cat-direction 14s step-end infinite;transform-box:fill-box;transform-origin:center}}
-.pc-fan{{animation:spin 2.6s linear infinite;transform-box:fill-box;transform-origin:center}}
+.pc-fan{{animation:spin 2.6s linear infinite;transform-box:fill-box;transform-origin:50% 50%}}
 .cat-walk{{animation:cat-patrol 14s ease-in-out infinite}}
 .cat-pose{{animation:cat-pose 14s ease-in-out infinite;transform-box:fill-box;transform-origin:center bottom}}
 .cat-leg-a{{animation:cat-legs 14s ease-in-out infinite}}
