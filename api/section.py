@@ -239,6 +239,10 @@ def room(d):
 @keyframes cat-pose{{0%,12%,38%,50%,62%,100%{{transform:scaleY(1)}}43%,47%,88%,92%{{transform:scaleY(.88)}}}}
 @keyframes cat-tail{{0%,100%{{transform:rotate(-8deg)}}50%{{transform:rotate(18deg)}}}}
 @keyframes cat-sleep{{0%,100%{{transform:scaleY(1)}}50%{{transform:scaleY(.94)}}}}
+@keyframes cat-direction{{0%,49.99%,100%{{transform:scaleX(1)}}50%,99.99%{{transform:scaleX(-1)}}}}
+@keyframes room-scene{{0%,100%{{transform:translateY(0)}}50%{{transform:translateY(-2px)}}}}
+.room-scene{{animation:room-scene 18s ease-in-out infinite;transform-box:fill-box;transform-origin:center}}
+.cat-direction{{animation:cat-direction 14s step-end infinite;transform-box:fill-box;transform-origin:center}}
 .cat-walk{{animation:cat-patrol 14s ease-in-out infinite}}
 .cat-pose{{animation:cat-pose 14s ease-in-out infinite;transform-box:fill-box;transform-origin:center bottom}}
 .cat-leg-a{{animation:cat-legs 14s ease-in-out infinite}}
@@ -260,7 +264,7 @@ def room(d):
           '<g class="sw" style="transform-origin:172px 278px">', R(168, 214, 8, 62, "#2f9e4f"), R(130, 230, 40, 10, "#3dbd6a"), R(176, 246, 40, 10, "#3dbd6a"),
           R(140, 258, 30, 8, "#2f9e4f"), R(160, 202, 24, 12, "#3dbd6a"), '</g>']
     if day:
-        B += ['<g class="cat-walk"><g class="cat-pose">',
+        B += ['<g class="cat-walk"><g class="cat-direction"><g class="cat-pose">',
               '<g class="cat-tail">', R(650, 293, 18, 6, "#d9822b"), R(646, 286, 8, 8, "#d9822b"), '</g>',
               R(666, 290, 58, 24, "#d9822b"),
               '<g class="cat-head">', R(714, 280, 26, 24, "#d9822b"),
@@ -268,7 +272,7 @@ def room(d):
               R(734, 288, 3, 3, "#30251f"), R(741, 295, 5, 2, "#f0b070"), '</g>',
               '<g class="cat-leg-a">', R(674, 310, 8, 10, "#d9822b"), R(716, 310, 8, 10, "#d9822b"), '</g>',
               '<g class="cat-leg-b">', R(690, 310, 8, 10, "#f0b070"), R(728, 310, 8, 10, "#f0b070"), '</g>',
-              '</g></g>']
+              '</g></g></g>']
     else:
         B += ['<g class="cat-snooze">',
               R(766, 296, 62, 22, "#d9822b"), R(780, 290, 44, 18, "#e08b35"),
@@ -278,7 +282,8 @@ def room(d):
               '</g>']
         for k in range(3):
             B.append(f'<text x="{850 + k * 7}" y="{292 - k * 12}" font-family="{FONT}" font-size="{14 + k * 2}" fill="#8a96ad" class="zz" style="animation-delay:{k}s">z</text>')
-    return svg(900, 420, "".join(B), css)
+    scene = B[0] + '<g class="room-scene">' + "".join(B[1:]) + '</g>'
+    return svg(900, 420, scene, css)
 
 def about(d):
     B = [R(0, 0, 900, 150, CARD, 'rx="12"'), f'<rect x="1" y="1" width="898" height="148" rx="12" fill="none" stroke="{LINE}" stroke-width="2"/>',
