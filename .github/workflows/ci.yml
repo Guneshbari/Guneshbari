@@ -79,6 +79,10 @@ jobs:
           day_room_svg = section.room(dict(section.FALLBACK, log=["abc1234 sample commit"]))
           assert "cat-walk" in day_room_svg
           assert "cat-legs" in day_room_svg
+          assert "gaming-pc" in day_room_svg
+          assert day_room_svg.count('class="pc-fan"') == 2
+          assert "coffee-mug" in day_room_svg
+          assert "headphones" in day_room_svg
           assert "cat-direction" in day_room_svg
           assert "room-scene" in day_room_svg
           assert ">z</text>" not in day_room_svg
