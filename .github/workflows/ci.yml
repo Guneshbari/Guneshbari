@@ -1,43 +1,71 @@
-name: CI Banner Validation & Build
+name: Python CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   pull_request:
-    branches: [ main ]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: python-ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  validate-and-build:
-    name: Build & Validate Pac-Man Banner
+  validate:
+    name: Validate README API
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
-          node-version: 20
+          python-version: "3.12"
+          cache: pip
 
-      - name: Build Animated Banner
-        run: npm run build
+      - name: Compile Python source
+        run: python -m compileall -q api
 
-      - name: Run Automated QA Test Suite
-        run: npm test
-
-      - name: Commit & Push updated SVG if changed
+      - name: Smoke-test SVG sections
+        env:
+          GH_USER: guneshbari
         run: |
-          git config --local user.email "action@github.com"
-          git config --local user.name "GitHub Action"
-          git add banner.svg pacman-banner.svg
-          if git diff --staged --quiet; then
-            echo "No changes in generated SVG files."
-          else
-            git commit -m "chore(banner): auto-regenerate banner.svg and pacman-banner.svg [skip ci]"
-            git push
-          fi
+          python - <<'PY'
+          import importlib.util
+          from pathlib import Path
+
+          spec = importlib.util.spec_from_file_location("section", Path("api/section.py"))
+          section = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(section)
+
+          for query in (
+              {"section": "header", "title": "Projects"},
+              {"section": "about"},
+              {"section": "hud"},
+              {"section": "card", "i": "0"},
+              {"section": "activity"},
+          ):
+              output = section.render(query)
+              assert output.startswith("<svg "), query
+              assert output.endswith("</svg>"), query
+
+          today = section.dt.datetime.now(section.dt.timezone.utc).date()
+          streak_days = [
+              ((today - section.dt.timedelta(days=offset)).isoformat(), 1)
+              for offset in range(1, 57)
+          ]
+          streak_days.append((today.isoformat(), 0))
+          streak_days.extend(
+              ((today + section.dt.timedelta(days=offset)).isoformat(), 0)
+              for offset in range(1, 15)
+          )
+          streak_days.append(((today - section.dt.timedelta(days=1)).isoformat(), 0))
+          assert section.streaks(streak_days) == (56, 56)
+
+          print("All SVG section and streak tests passed.")
+          PY

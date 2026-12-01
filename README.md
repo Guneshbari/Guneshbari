@@ -1,207 +1,22 @@
-<div align="center">
+<img width="100%" alt="Gunesh Bari's pixel studio" src="https://guneshbari-readme-server.vercel.app/api/section?section=room&username=guneshbari">
 
-<img src="pacman-banner.svg" alt="Gunesh Bari Animated Pac-Man Banner" width="100%"/>
+<sub>The window shows the weather in Mumbai right now. The monitor scrolls my latest commits; the shelf holds a book for each language I write.</sub>
 
-</div>
+[GitHub](https://github.com/guneshbari)
 
-<div align="center">
-  <img src="https://readme-typing-svg.demolab.com?font=Share+Tech+Mono&weight=600&size=19&pause=900&color=09f3aa&center=true&vCenter=true&random=false&width=680&lines=%3E+INITIALIZING...;%3E+Full-Stack+Engineer+%7C+Linux+Devotee;%3E+Currently+shipping%3A+SentinelCore_DEV+%F0%9F%94%90;%3E+STATUS%3A+Always+building%2C+always+leveling+up+%F0%9F%94%A5" alt="Typing SVG" />
-</div>
-<div align="center">
+<img width="100%" alt="About Gunesh Bari: Fuck it, We ball" src="https://guneshbari-readme-server.vercel.app/api/section?section=about&username=guneshbari">
 
-<p align="center">
+<img width="100%" alt="Commits, pull requests, stars and best streak" src="https://guneshbari-readme-server.vercel.app/api/section?section=hud&username=guneshbari">
 
-<a href="https://linkedin.com/in/gunesh-bari">
-  <img src="https://img.shields.io/badge/LinkedIn-Let's%20Connect-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white&labelColor=000000"/>
-</a>
+<img width="100%" alt="Projects" src="https://guneshbari-readme-server.vercel.app/api/section?section=header&title=Projects">
 
-<a href="https://mail.google.com/mail/?view=cm&fs=1&to=guneshbari2005@gmail.com">
-  <img src="https://img.shields.io/badge/Email-Drop%20a%20Message-EA4335?style=for-the-badge&logo=gmail&logoColor=white&labelColor=000000"/>
-</a>
-
+<p>
+<a href="https://github.com/Guneshbari/omarchy-network"><img width="49%" alt="omarchy-network" src="https://guneshbari-readme-server.vercel.app/api/section?section=card&i=0&username=guneshbari"></a>
+<a href="https://github.com/Guneshbari/arch-dotfiles"><img width="49%" alt="arch-dotfiles" src="https://guneshbari-readme-server.vercel.app/api/section?section=card&i=1&username=guneshbari"></a>
+<a href="https://github.com/Guneshbari/AEGIS"><img width="49%" alt="AEGIS" src="https://guneshbari-readme-server.vercel.app/api/section?section=card&i=2&username=guneshbari"></a>
+<a href="https://github.com/Guneshbari/IntelliCache"><img width="49%" alt="IntelliCache" src="https://guneshbari-readme-server.vercel.app/api/section?section=card&i=3&username=guneshbari"></a>
 </p>
 
-</div>
+<img width="100%" alt="The last 26 weeks of contributions, the streak and the year" src="https://guneshbari-readme-server.vercel.app/api/section?section=activity&username=guneshbari">
 
-## ⚔️ TECH ARSENAL
-
-<table align="center">
-  <tr>
-    <th align="center"><b>Category</b></th>
-    <th align="center"><b>Technologies</b></th>
-    <th align="center"><b>Proficiency</b></th>
-  </tr>
-
-  <!-- LANGUAGES -->
-  <tr>
-    <td align="center"><b>🔤 Languages</b></td>
-    <td>
-      <img src="https://skillicons.dev/icons?i=ts,js,python,cpp" />
-    </td>
-    <td align="center">
-      <img src="https://img.shields.io/badge/Expert-🔥-22c55e?style=flat-square&labelColor=000000" /><br/>
-      <img src="https://img.shields.io/badge/TypeScript%20|%20JavaScript-Strong-22c55e?style=flat-square&labelColor=000000" />
-    </td>
-  </tr>
-
-  <!-- FRONTEND -->
-  <tr>
-    <td align="center"><b>🖥️ Frontend</b></td>
-    <td>
-      <img src="https://skillicons.dev/icons?i=react,next,tailwind,bootstrap,vite" />
-    </td>
-    <td align="center">
-      <img src="https://img.shields.io/badge/Advanced-⚡-22c55e?style=flat-square&labelColor=000000" /><br/>
-      <img src="https://img.shields.io/badge/React%20|%20Next.js-Proficient-22c55e?style=flat-square&labelColor=000000" />
-    </td>
-  </tr>
-
-  <!-- BACKEND -->
-  <tr>
-    <td align="center"><b>⚙️ Backend</b></td>
-    <td>
-      <img src="https://skillicons.dev/icons?i=nodejs,express,kafka" />
-    </td>
-    <td align="center">
-      <img src="https://img.shields.io/badge/Advanced-⚡-22c55e?style=flat-square&labelColor=000000" /><br/>
-      <img src="https://img.shields.io/badge/Event--Driven%20Systems%20|%20Kafka-Strong-22c55e?style=flat-square&labelColor=000000" />
-    </td>
-  </tr>
-
-  <!-- DATABASES -->
-  <tr>
-    <td align="center"><b>🗄️ Databases</b></td>
-    <td>
-      <img src="https://skillicons.dev/icons?i=postgres,mongodb,mysql,firebase,supabase" />
-    </td>
-    <td align="center">
-      <img src="https://img.shields.io/badge/Moderate-⚡-2ec4b6?style=flat-square&labelColor=000000" /><br/>
-      <img src="https://img.shields.io/badge/MongoDB%20|%20Supabase%20|%20SQLite-Proficient-2ec4b6?style=flat-square&labelColor=000000" />
-    </td>
-  </tr>
-
-  <!-- DEVOPS & INFRA -->
-  <tr>
-    <td align="center"><b>☁️ DevOps & Infra</b></td>
-    <td>
-      <img src="https://skillicons.dev/icons?i=linux,git,githubactions,docker,gcp,vercel" />
-    </td>
-    <td align="center">
-      <img src="https://img.shields.io/badge/Moderate-⚡-2ec4b6?style=flat-square&labelColor=000000" /><br/>
-      <img src="https://img.shields.io/badge/Docker%20|%20GCP%20|%20CI/CD-Proficient-2ec4b6?style=flat-square&labelColor=000000" />
-    </td>
-  </tr>
-
-  <!-- MONITORING -->
-  <tr>
-    <td align="center"><b>📊 Monitoring</b></td>
-    <td>
-      <img src="https://skillicons.dev/icons?i=prometheus,grafana" />
-    </td>
-    <td align="center">
-      <img src="https://img.shields.io/badge/Learning-📈-f59e0b?style=flat-square&labelColor=000000" /><br/>
-      <img src="https://img.shields.io/badge/System%20Observability-Basic-f59e0b?style=flat-square&labelColor=000000" />
-    </td>
-  </tr>
-
-  <!-- AI/ML -->
-  <tr>
-    <td align="center"><b>🤖 AI/ML</b></td>
-    <td>
-      <img src="https://skillicons.dev/icons?i=tensorflow,pytorch,opencv,postman" />
-    </td>
-    <td align="center">
-      <img src="https://img.shields.io/badge/Learning-📈-f59e0b?style=flat-square&labelColor=000000" /><br/>
-      <img src="https://img.shields.io/badge/OpenCV%20|%20PyTorch-Basic-f59e0b?style=flat-square&labelColor=000000" />
-    </td>
-  </tr>
-
-  <!-- DEVELOPMENT ENV-->
-  <tr>
-    <td align="center"><b>🛠️ Development Environment</b></td>
-    <td>
-      <img src="https://skillicons.dev/icons?i=vim,vscode,neovim,arch" />
-    </td>
-    <td align="center">
-      <img src="https://img.shields.io/badge/Workflow-Optimized-22c55e?style=flat-square&labelColor=000000" /><br/>
-      <img src="https://img.shields.io/badge/Linux%20|%20CLI%20|%20Customization-Strong-22c55e?style=flat-square&labelColor=000000" />
-    </td>
-  </tr>
-</table>
-
----
-
-## 📊 MATCH STATS
-
-<div align="center">
-
-### 📈 Contribution Graph
-<img src="https://ghchart.rshah.org/7C3AED/Guneshbari" alt="Gunesh Bari's Contribution Graph" width="100%"/>
-
-</div>
-
----
-
-## 🚀 ACTIVE QUEST LOG
-
-<div align="center">
-
-| 🎯 | Project | Description |
-|:---:|:---|:---|
-| 🔐 | **[SentinelCore_DEV](https://github.com/Guneshbari/SentinelCore_DEV)** | Security platform — actively in dev |
-| 🤖 | **[mock-mentor](https://github.com/Guneshbari/mock-mentor)** | AI-powered mock interview engine |
-| 🚛 | **[FleetFlow](https://github.com/Guneshbari/FleetFlow-Modular-Fleet-Logistics-Management-System)** | Modular fleet logistics · 4-role RBAC |
-| 📊 | **[data-analysis](https://github.com/Guneshbari/data-analysis)** | Data science notebooks — EDA & preprocessing |
-| 🐧 | **[arch-dotfiles](https://github.com/Guneshbari/arch-dotfiles)** | Omarchy + WSL2 Arch Linux daily driver config |
-
-</div>
-
----
-
-## 🎯 CURRENT FOCUS
-
-<div align="center">
-
-| 🌱 Grinding | 📚 Exploring | 💬 Ask Me |
-|:---:|:---:|:---:|
-| LangChain · LLM tooling · n8n | Distributed systems · MLOps | Flask/Node arch · Linux setup · Kafka |
-
-</div>
-
----
-
-## 💭 LORE
-
-<div align="center">
-
-> *"The unexamined codebase is not worth maintaining."*
-> — inspired by Socrates, probably
-
-Great software is **philosophy made executable** — every architectural decision is a bet on what matters. I build with that weight in mind.
-
-</div>
-
----
-
-## 🤝 JOIN MY PARTY
-
-<div align="center">
-
-*Open to collabs, side quests, and conversations worth having.*
-<p align="center">
-
-<a href="https://linkedin.com/in/gunesh-bari">
-  <img src="https://img.shields.io/badge/LinkedIn-Let's%20Connect-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white&labelColor=000000"/>
-</a>
-
-<a href="https://mail.google.com/mail/?view=cm&fs=1&to=guneshbari2005@gmail.com">
-  <img src="https://img.shields.io/badge/Email-Drop%20a%20Message-EA4335?style=for-the-badge&logo=gmail&logoColor=white&labelColor=000000"/>
-</a>
-
-</p>
-
-<img src="https://komarev.com/ghpvc/?username=Guneshbari&label=PROFILE+VIEWS&color=7C3AED&style=flat-square"/>
-
-<sub>Mumbai · India</sub>
-
-</div>
+<sub>Pixel Studio · self-hosted clone</sub>
