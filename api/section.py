@@ -281,7 +281,7 @@ def room(d):
 .cat-leg-a{{animation:cat-legs 18s ease-in-out infinite}}
 .cat-leg-b{{animation:cat-legs 18s ease-in-out infinite reverse}}
 .cat-head{{animation:cat-look 18s ease-in-out infinite;transform-box:fill-box;transform-origin:left bottom}}
-.cat-tail{{animation:cat-tail .8s ease-in-out infinite;transform-box:fill-box;transform-origin:100% 100%}}
+.cat-tail{{animation:cat-tail 3.8s ease-in-out infinite;transform-box:fill-box;transform-origin:100% 100%}}
 .cat-snooze{{animation:cat-sleep 3.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center bottom}}
 """
     B += ['<clipPath id="scr"><rect x="339" y="132" width="222" height="88"/></clipPath>',
