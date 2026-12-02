@@ -37,6 +37,7 @@ jobs:
           python - <<'PY'
           import importlib.util
           from pathlib import Path
+          import xml.etree.ElementTree as ET
 
           spec = importlib.util.spec_from_file_location("section", Path("api/section.py"))
           section = importlib.util.module_from_spec(spec)
@@ -52,6 +53,7 @@ jobs:
               output = section.render(query)
               assert output.startswith("<svg "), query
               assert output.endswith("</svg>"), query
+              ET.fromstring(output)
 
           today = section.dt.datetime.now(section.dt.timezone(section.dt.timedelta(hours=5, minutes=30))).date()
           streak_days = [
@@ -74,6 +76,7 @@ jobs:
           assert "cat-snooze" in room_svg
           assert "room-scene" in room_svg
           assert ">z</text>" in room_svg
+          ET.fromstring(room_svg)
 
           section.weather = lambda: (True, "clear")
           day_room_svg = section.room(dict(section.FALLBACK, log=["abc1234 sample commit"]))
@@ -89,6 +92,7 @@ jobs:
           assert "cat-direction" in day_room_svg
           assert "room-scene" in day_room_svg
           assert ">z</text>" not in day_room_svg
+          ET.fromstring(day_room_svg)
 
           about_svg = section.about(dict(section.FALLBACK))
           assert "Currently working on IntelliCache." in about_svg
