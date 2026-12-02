@@ -265,22 +265,22 @@ def room(d):
     loop_h = len(log) * line_h
     css = f"""@keyframes scroll{{to{{transform:translateY(-{loop_h}px)}}}}
 .sc{{animation:scroll {len(log) * 2.2}s linear infinite}}
-@keyframes cat-patrol{{0%,12%,100%{{transform:translateX(0)}}38%,62%{{transform:translateX(112px)}}50%{{transform:translateX(112px)}}}}
-@keyframes cat-legs{{0%,12%,38%,50%,62%,100%{{transform:translateY(0)}}24%,74%{{transform:translateY(-4px)}}}}
-@keyframes cat-look{{0%,12%,38%,50%,62%,100%{{transform:rotate(0)}}18%,24%{{transform:rotate(-12deg)}}68%,74%{{transform:rotate(10deg)}}}}
-@keyframes cat-pose{{0%,12%,38%,50%,62%,100%{{transform:scaleY(1)}}43%,47%,88%,92%{{transform:scaleY(.88)}}}}
-@keyframes cat-tail{{0%,100%{{transform:rotate(-8deg)}}50%{{transform:rotate(18deg)}}}}
+@keyframes cat-patrol{{0%,58%,100%{{transform:translateX(0)}}68%{{transform:translateX(12px)}}78%,88%{{transform:translateX(28px)}}96%{{transform:translateX(12px)}}}}
+@keyframes cat-legs{{0%,58%,88%,100%{{transform:translateY(0)}}64%,76%,94%{{transform:translateY(-2px)}}70%,82%{{transform:translateY(1px)}}}}
+@keyframes cat-look{{0%,35%,100%{{transform:rotate(0)}}40%,47%{{transform:rotate(-3deg)}}52%,60%{{transform:rotate(2deg)}}}}
+@keyframes cat-pose{{0%,58%,88%,100%{{transform:translateY(0) scaleY(1)}}64%,76%,94%{{transform:translateY(-1px) scaleY(1.015)}}}}
+@keyframes cat-tail{{0%,100%{{transform:rotate(-3deg)}}25%{{transform:rotate(5deg)}}50%{{transform:rotate(-1deg)}}75%{{transform:rotate(4deg)}}}}
 @keyframes cat-sleep{{0%,100%{{transform:scaleY(1)}}50%{{transform:scaleY(.94)}}}}
 @keyframes cat-direction{{0%,49.99%,100%{{transform:scaleX(1)}}50%,99.99%{{transform:scaleX(-1)}}}}
 @keyframes room-scene{{0%,100%{{transform:translateY(0)}}50%{{transform:translateY(-2px)}}}}
 .room-scene{{animation:room-scene 18s ease-in-out infinite;transform-box:fill-box;transform-origin:center}}
 .cat-direction{{animation:cat-direction 14s step-end infinite;transform-box:fill-box;transform-origin:center}}
 .pc-fan{{animation:spin 2.6s linear infinite;transform-box:fill-box;transform-origin:50% 50%}}
-.cat-walk{{animation:cat-patrol 14s ease-in-out infinite}}
-.cat-pose{{animation:cat-pose 14s ease-in-out infinite;transform-box:fill-box;transform-origin:center bottom}}
-.cat-leg-a{{animation:cat-legs 14s ease-in-out infinite}}
-.cat-leg-b{{animation:cat-legs 14s ease-in-out infinite reverse}}
-.cat-head{{animation:cat-look 14s ease-in-out infinite;transform-box:fill-box;transform-origin:left bottom}}
+.cat-walk{{animation:cat-patrol 18s ease-in-out infinite}}
+.cat-pose{{animation:cat-pose 18s ease-in-out infinite;transform-box:fill-box;transform-origin:center bottom}}
+.cat-leg-a{{animation:cat-legs 18s ease-in-out infinite}}
+.cat-leg-b{{animation:cat-legs 18s ease-in-out infinite reverse}}
+.cat-head{{animation:cat-look 18s ease-in-out infinite;transform-box:fill-box;transform-origin:left bottom}}
 .cat-tail{{animation:cat-tail .8s ease-in-out infinite;transform-box:fill-box;transform-origin:100% 100%}}
 .cat-snooze{{animation:cat-sleep 3.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center bottom}}
 """
@@ -297,7 +297,7 @@ def room(d):
           '<g class="sw" style="transform-origin:172px 278px">', R(168, 214, 8, 62, "#2f9e4f"), R(130, 230, 40, 10, "#3dbd6a"), R(176, 246, 40, 10, "#3dbd6a"),
           R(140, 258, 30, 8, "#2f9e4f"), R(160, 202, 24, 12, "#3dbd6a"), '</g>']
     if day:
-        B += ['<g class="cat-walk"><g class="cat-direction"><g class="cat-pose">',
+        B += ['<g class="cat-walk"><g class="cat-pose">',
               '<g class="cat-tail">', R(650, 293, 18, 6, "#d9822b"), R(646, 286, 8, 8, "#d9822b"), '</g>',
               R(666, 290, 58, 24, "#d9822b"),
               '<g class="cat-head">', R(714, 280, 26, 24, "#d9822b"),
