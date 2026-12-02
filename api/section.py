@@ -2,6 +2,7 @@
 """GitHub profile README SVG generator powered by live GitHub data."""
 import os, json, hashlib, base64, io, textwrap, datetime as dt
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from xml.sax.saxutils import escape as esc
 
 USER = os.environ.get("GH_USER", "guneshbari")
@@ -36,7 +37,7 @@ def http(url, body=None):
     if TOKEN: h["Authorization"] = f"bearer {TOKEN}"
     try:
         req = urllib.request.Request(url, data=body, headers=h)
-        r = json.load(urllib.request.urlopen(req, timeout=8))
+        r = json.load(urllib.request.urlopen(req, timeout=4))
         _CACHE[key] = (time.time(), r); return r
     except Exception as e:
         print("warn:", url, e); return None
@@ -115,10 +116,18 @@ def load_years(d):
 def load_log(d):
     """last 8 commits straight from the commits API (real time, unlike the events feed)."""
     repos = http(f"https://api.github.com/users/{USER}/repos?sort=pushed&per_page=5&type=owner") or []
-    items = []
-    for r in repos:
-        for c in http(f"https://api.github.com/repos/{USER}/{r['name']}/commits?author={USER}&per_page=8") or []:
-            items.append((c["commit"]["author"]["date"], f'{c["sha"][:7]} {c["commit"]["message"].splitlines()[0]}'))
+
+    def fetch_repo_commits(repo):
+        return http(f"https://api.github.com/repos/{USER}/{repo['name']}/commits?author={USER}&per_page=8") or []
+
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        results = pool.map(fetch_repo_commits, repos)
+        items = [
+            (commit["commit"]["author"]["date"], f'{commit["sha"][:7]} {commit["commit"]["message"].splitlines()[0]}')
+            for commits in results
+            for commit in commits
+        ]
+
     items.sort(reverse=True)
     if items: d["log"] = [t for _, t in items[:8]]
 
@@ -177,8 +186,9 @@ def avatar(x, y, size):
     except Exception as e:
         print("warn: avatar", e); return identicon(USER, x, y, size // 5)
 
-def room(d):
-    day, wx = weather(); B = []
+def room(d, weather_data=None):
+    day, wx = weather_data if weather_data is not None else weather()
+    B = []
     ist = dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30)))
     ms = ist.minute * 60 + ist.second; hs = (ist.hour % 12) * 3600 + ms
     B.append(R(0, 0, 900, 420, "#1b2033"))
@@ -420,7 +430,15 @@ def render(q):
     d = dict(FALLBACK)
     if sec == "header": return header(q.get("title", "Projects"))
     load_core(d)
-    if sec == "room": load_log(d); return room(d)
+    if sec == "room":
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            core = pool.submit(load_core, d)
+            log = pool.submit(load_log, d)
+            conditions = pool.submit(weather)
+            weather_data = conditions.result()
+            core.result()
+            log.result()
+        return room(d, weather_data)
     if sec == "about": return about(d)
     if sec == "hud": load_years(d); return hud(d)
     if sec == "card": return card(d, int(q.get("i", 0)))
