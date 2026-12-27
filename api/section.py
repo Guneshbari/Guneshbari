@@ -98,8 +98,14 @@ def load_core(d):
     if langs: d["langs"] = sorted(langs, key=langs.get, reverse=True)[:10]
     pins = prof["pinnedItems"]["nodes"] or nodes[:4]
     d["pinned"] = [(p["name"], p["description"] or "", p["stargazerCount"], (p["primaryLanguage"] or {}).get("name", "")) for p in pins[:4]]
-    d["weeks"] = [[x["contributionCount"] for x in w["contributionDays"]] for w in cc["contributionCalendar"]["weeks"]][-26:]
-    d["year"] = cc["contributionCalendar"]["totalContributions"]
+    calendar = cc["contributionCalendar"]
+    d["city_days"] = [
+        (day["date"], int(day["contributionCount"]))
+        for week in calendar["weeks"]
+        for day in week["contributionDays"]
+    ]
+    d["weeks"] = [[x["contributionCount"] for x in w["contributionDays"]] for w in calendar["weeks"]][-26:]
+    d["year"] = calendar["totalContributions"]
 
 def load_years(d):
     """lifetime commits, PRs and streaks (one call per year)."""
@@ -423,13 +429,84 @@ def activity(d):
               f'<text x="{stats_x}" y="{y + 24}" text-anchor="middle" font-family="{FONT}" font-size="19" font-weight="bold" fill="{TEXT}">{value}</text>']
     return svg(900, 220, "".join(B))
 
+def night_city(d):
+    days = d.get("city_days") or []
+    if not days:
+        body = (
+            R(0, 0, 900, 390, BG, 'rx="12"')
+            + f'<text x="36" y="52" font-family="{FONT}" font-size="15" fill="{GREEN}">&gt; CONTRIBUTION CITY</text>'
+            + f'<text x="36" y="205" font-family="{FONT}" font-size="18" fill="{TEXT}">Contribution data is temporarily unavailable.</text>'
+            + f'<text x="36" y="236" font-family="{FONT}" font-size="12" fill="{MUTED}">The city will appear when GitHub data is available.</text>'
+        )
+        return svg(900, 390, body)
+
+    parsed = []
+    for date, count in days:
+        try:
+            parsed.append((dt.date.fromisoformat(date), max(0, int(count))))
+        except (TypeError, ValueError):
+            continue
+    parsed.sort(key=lambda item: item[0])
+    if len(parsed) > 365:
+        parsed = parsed[-365:]
+
+    active = sum(1 for _, count in parsed if count > 0)
+    total = sum(count for _, count in parsed)
+    B = [R(0, 0, 900, 390, BG, 'rx="12"')]
+    B += [
+        f'<text x="34" y="42" font-family="{FONT}" font-size="13" fill="{GREEN}" letter-spacing="2">GITHUB CONTRIBUTIONS / LAST YEAR</text>',
+        f'<text x="34" y="91" font-family="{FONT}" font-size="38" font-weight="bold" fill="{TEXT}">{total:,}</text>',
+        f'<text x="36" y="113" font-family="{FONT}" font-size="12" fill="{MUTED}">CONTRIBUTIONS</text>',
+        f'<text x="866" y="75" text-anchor="end" font-family="{FONT}" font-size="25" font-weight="bold" fill="{GREEN}">{active}</text>',
+        f'<text x="866" y="96" text-anchor="end" font-family="{FONT}" font-size="11" fill="{MUTED}">ACTIVE DAYS</text>',
+        R(32, 132, 836, 1, LINE)
+    ]
+
+    indexed = []
+    for index, (date, count) in enumerate(parsed):
+        week = index // 7
+        weekday = index % 7
+        indexed.append((week + weekday, week, weekday, date, count))
+    indexed.sort(key=lambda item: item[0])
+
+    for _, week, weekday, date, count in indexed:
+        x = 100 + (week - weekday) * 12.8
+        base_y = 282 + (week + weekday) * 1.05
+        width = 8.2
+        depth = 5.5
+        height = 9 + min(count, 12) * 2.35
+        top_y = base_y - height
+        intensity = min(count, 10) / 10
+        front = "#142a32" if count else "#17202b"
+        side = "#101b25" if count else "#121923"
+        roof = "#3ddc84" if count else "#263644"
+        glow = "#77f2ad" if count else "#344351"
+
+        B.append(f'<polygon points="{x},{top_y} {x+width},{top_y} {x+width},{base_y} {x},{base_y}" fill="{front}"/>')
+        B.append(f'<polygon points="{x+width},{top_y} {x+width+depth},{top_y-depth*0.55} {x+width+depth},{base_y-depth*0.55} {x+width},{base_y}" fill="{side}"/>')
+        B.append(f'<polygon points="{x},{top_y} {x+depth},{top_y-depth*0.55} {x+width+depth},{top_y-depth*0.55} {x+width},{top_y}" fill="{roof}" opacity="{0.48 + intensity*0.5:.2f}"/>')
+        if count:
+            window_rows = min(4, max(1, (height - 5) // 7))
+            for row in range(int(window_rows)):
+                wy = top_y + 4 + row * 6
+                B.append(R(x + 2, wy, 2, 3, glow, f'opacity="{0.45 + intensity*0.5:.2f}"'))
+                if count >= 3:
+                    B.append(R(x + 5, wy, 1.5, 3, "#b7ffd1", f'opacity="{0.35 + intensity*0.5:.2f}"'))
+
+    B += [
+        R(32, 365, 836, 1, LINE),
+        f'<text x="34" y="382" font-family="{FONT}" font-size="10" fill="{MUTED}">EACH TOWER = ONE DAY</text>',
+        f'<text x="866" y="382" text-anchor="end" font-family="{FONT}" font-size="10" fill="{GREEN}">GUNESHBARI / ACTIVITY MAP</text>'
+    ]
+    return svg(900, 390, "".join(B))
+
+
 def render(q):
     global USER
     sec = q.get("section", "room")
     USER = os.environ.get("GH_USER", "guneshbari")   # locked to the owner: nobody can spend your API quota
     d = dict(FALLBACK)
     if sec == "header": return header(q.get("title", "Projects"))
-    load_core(d)
     if sec == "room":
         with ThreadPoolExecutor(max_workers=3) as pool:
             core = pool.submit(load_core, d)
@@ -439,6 +516,8 @@ def render(q):
             core.result()
             log.result()
         return room(d, weather_data)
+    load_core(d)
+    if sec == "city": return night_city(d)
     if sec == "about": return about(d)
     if sec == "hud": load_years(d); return hud(d)
     if sec == "card": return card(d, int(q.get("i", 0)))
