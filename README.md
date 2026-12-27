@@ -13,7 +13,7 @@
 <a href="https://github.com/Guneshbari/IntelliCache"><img width="49%" alt="IntelliCache" src="https://guneshbari-readme-server.vercel.app/api/section?section=card&i=3&username=guneshbari"></a>
 </p>
 
-<img width="100%" alt="A year of GitHub contributions as a night city in a dark Matrix-green theme" src="https://www.gitskins.com/api/section/night-city?username=guneshbari&theme=matrix&v=2026-12-27">
+<img width="100%" alt="A year of GitHub contributions as an isometric night city, with each tower representing one day" src="https://guneshbari-readme-server.vercel.app/api/section?section=city&username=guneshbari">
 
 <img width="100%" alt="Connect with Gunesh Bari" src="https://guneshbari-readme-server.vercel.app/api/section?section=header&title=Connect">
 
