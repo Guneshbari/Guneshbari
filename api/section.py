@@ -538,6 +538,10 @@ def night_city(d):
   65% { opacity: 1; transform: translateY(-2px) scale(1.025); }
   100% { opacity: 1; transform: translateY(0) scale(1); }
 }
+@keyframes city-breathe {
+  0%, 100% { transform: translateY(0) scaleY(1); }
+  50% { transform: translateY(-1.2px) scaleY(1.025); }
+}
 @keyframes city-window-flicker {
   0%, 100% { opacity: .55; }
   42% { opacity: 1; }
@@ -559,7 +563,7 @@ def night_city(d):
   opacity: 0;
   transform-box: fill-box;
   transform-origin: center bottom;
-  animation: city-rise 1.15s cubic-bezier(.18,.72,.22,1) both;
+  animation: city-rise 1.15s cubic-bezier(.18,.72,.22,1) both, city-breathe 8s ease-in-out 1.15s infinite;
 }
 .city-window { animation: city-window-flicker 3.6s ease-in-out infinite; }
 .city-star { animation: city-twinkle 3.2s ease-in-out infinite; }
