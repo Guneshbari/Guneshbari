@@ -532,7 +532,7 @@ def night_city(d):
         f'<text x="34" y="371" font-family="{FONT}" font-size="9" fill="#607484">ONE TOWER = ONE DAY</text>'
     ]
 
-    city_css = """<style>
+    city_css = """
 @keyframes city-rise {
   0% { opacity: 0; transform: translateY(18px) scale(.72); }
   65% { opacity: 1; transform: translateY(-2px) scale(1.025); }
@@ -568,7 +568,7 @@ def night_city(d):
 @media (prefers-reduced-motion: reduce) {
   .city-tower, .city-window, .city-star, .moon-glow, .city-beacon { animation: none !important; opacity: 1; }
 }
-</style>"""
+"""
     return svg(900, 390, "".join(B), city_css)
 
 def render(q):
