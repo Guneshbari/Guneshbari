@@ -430,150 +430,79 @@ def activity(d):
     return svg(900, 220, "".join(B))
 
 def night_city(d):
-    days = d.get("city_days") or []
-    if not days:
-        body = (
-            R(0, 0, 900, 390, BG, 'rx="12"')
-            + f'<text x="36" y="52" font-family="{FONT}" font-size="15" fill="{GREEN}">&gt; CONTRIBUTION CITY</text>'
-            + f'<text x="36" y="205" font-family="{FONT}" font-size="18" fill="{TEXT}">Contribution data is temporarily unavailable.</text>'
-        )
-        return svg(900, 390, body)
-
+    """A year of contributions as a looping isometric pixel city, in the studio palette."""
     parsed = []
-    for date, count in days:
-        try:
-            parsed.append((dt.date.fromisoformat(date), max(0, int(count))))
-        except (TypeError, ValueError):
-            continue
-    parsed.sort(key=lambda item: item[0])
+    for date, count in d.get("city_days") or []:
+        try: parsed.append((dt.date.fromisoformat(date), max(0, int(count))))
+        except (TypeError, ValueError): continue
+    parsed.sort()
+    frame = (R(0, 0, 900, 390, CARD, 'rx="12"')
+             + f'<rect x="1" y="1" width="898" height="388" rx="12" fill="none" stroke="{LINE}" stroke-width="2"/>'
+             + f'<text x="32" y="40" font-family="{FONT}" font-size="14" fill="{GREEN}">&gt; CONTRIBUTION CITY</text>')
+    if not parsed:
+        return svg(900, 390, frame + f'<text x="32" y="205" font-family="{FONT}" font-size="16" fill="{TEXT}">Contribution data is temporarily unavailable.</text>')
     parsed = parsed[-371:]
-    total = sum(count for _, count in parsed)
-    active = sum(1 for _, count in parsed if count > 0)
+    total = sum(c for _, c in parsed); lit = sum(1 for _, c in parsed if c)
+    B = [frame]
 
-    B = [
-        '<defs>',
-        '<linearGradient id="nightSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#080d18"/><stop offset="0.68" stop-color="#101b2a"/><stop offset="1" stop-color="#142333"/></linearGradient>',
-        '<linearGradient id="cityFloor" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#101c2a"/><stop offset="1" stop-color="#0b121e"/></linearGradient>',
-        '<radialGradient id="moonGlow"><stop offset="0" stop-color="#d9ffe8" stop-opacity=".34"/><stop offset="1" stop-color="#3ddc84" stop-opacity="0"/></radialGradient>',
-        '<linearGradient id="moonFace" x1="0" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#f0ffe9"/><stop offset="1" stop-color="#8fc9a5"/></linearGradient>',
-        '</defs>',
-        R(0, 0, 900, 390, "url(#nightSky)", 'rx="12"'),
-        '<circle cx="770" cy="76" r="78" fill="url(#moonGlow)" class="moon-glow"/>',
-        '<circle cx="770" cy="76" r="27" fill="url(#moonFace)" class="moon-face"/>',
-        '<circle cx="760" cy="67" r="5" fill="#b5d9bf" opacity=".28"/>',
-        '<circle cx="782" cy="87" r="7" fill="#b5d9bf" opacity=".2"/>'
-    ]
+    # pixel stars and the same square moon as the room window
+    for i in range(46):
+        B.append(R((i * 173 + 37) % 850 + 24, (i * 71 + 19) % 110 + 54, 2 + (i % 7 == 0), 2 + (i % 7 == 0), "#e6edf3",
+                   f'class="tw" style="animation-delay:-{(i * 0.37) % 4:.2f}s;animation-duration:{2 + i % 4}s"'))
+    B += [R(800, 42, 40, 40, "#f3ead0"), R(808, 34, 24, 8, "#f3ead0"), R(808, 82, 24, 8, "#f3ead0"), R(792, 50, 8, 24, "#f3ead0"), R(840, 50, 8, 24, "#f3ead0"),
+          R(808, 50, 8, 8, "#d8cfae"), R(824, 66, 8, 8, "#d8cfae")]
 
-    for i in range(48):
-        x = (i * 173 + 37) % 890 + 5
-        y = (i * 71 + 19) % 145 + 8
-        radius = 0.8 + (i % 3) * 0.35
-        B.append(f'<circle cx="{x}" cy="{y}" r="{radius:.1f}" fill="#b8d8d0" class="city-star" style="animation-delay:-{(i * 0.37) % 4:.2f}s;animation-duration:{2.4 + (i % 5) * .55:.2f}s"/>')
+    # ground slab and avenue
+    B += ['<polygon points="96,181 785,291 850,347 156,237" fill="#0d1117"/>',
+          '<polygon points="120,241 852,361 852,374 120,254" fill="#1b2033"/>',
+          f'<path d="M120 247.5 L852 367.5" stroke="#8a96ad" stroke-width="1.5" stroke-dasharray="8 10" class="dh" fill="none"/>']
 
-    # The ground plane establishes the same long isometric perspective as the reference.
-    B.append('<polygon points="65,190 790,112 884,302 158,382" fill="url(#cityFloor)" opacity=".94"/>')
-    B.append('<path d="M65 190 L790 112 L884 302" fill="none" stroke="#263c4b" stroke-width="1.2" opacity=".8"/>')
-    B.append('<path d="M65 190 L158 382" fill="none" stroke="#263c4b" stroke-width="1.2" opacity=".55"/>')
-
-    # Daily towers sit on a 53-week isometric grid. Count controls tower height and lighting.
-    for index, (date, count) in enumerate(parsed):
-        week = index // 7
-        weekday = index % 7
-        x = 104 + week * 13.0 + weekday * 8.7
-        base_y = 184 + week * 2.15 + weekday * 8.1
-        height = 5.5 + min(count, 16) * 4.0
-        top_y = base_y - height
-        width = 7.0
-        depth = 5.0
-        lift_delay = index * 0.009
-        level = min(count, 10) / 10
-        if count == 0:
-            roof = "#263846"
-            front = "#14222d"
-            side = "#0e1924"
-            window = "#263746"
+    # towers: drawn back row to front row, animated by week so a build/collapse wave rolls across
+    cells = sorted(((i % 7, i // 7, c) for i, (_, c) in enumerate(parsed)))
+    for day, week, count in cells:
+        x = 104 + week * 13 + day * 8.7; y = 184 + week * 2.15 + day * 8.1
+        h = 4 + min(count, 16) * 4.2; t = y - h
+        if count:
+            lvl = 0 if count < 3 else 1 if count < 6 else 2 if count < 10 else 3
+            roof = ["#006d32", "#26a641", "#39d353", "#9dffbf"][lvl]
+            front, side = "#202744", "#151a2d"
         else:
-            palette = ["#3ddc84", "#42d6c5", "#35b8d2", "#8c83ed"]
-            roof = palette[min(3, (count - 1) // 4)]
-            front = "#18313a" if count < 4 else "#19313e"
-            side = "#10232e"
-            window = "#b9ffd8" if count >= 5 else "#75eab4"
+            roof, front, side = "#232b3b", "#161b27", "#10141e"
+        g = [f'<g class="tower" style="animation-delay:{week * 0.075 - 12:.3f}s">',
+             f'<polygon points="{x:.1f},{t:.1f} {x+7:.1f},{t:.1f} {x+7:.1f},{y:.1f} {x:.1f},{y:.1f}" fill="{front}"/>',
+             f'<polygon points="{x+7:.1f},{t:.1f} {x+12:.1f},{t-3:.1f} {x+12:.1f},{y-3:.1f} {x+7:.1f},{y:.1f}" fill="{side}"/>',
+             f'<polygon points="{x:.1f},{t:.1f} {x+5:.1f},{t-3:.1f} {x+12:.1f},{t-3:.1f} {x+7:.1f},{t:.1f}" fill="{roof}"/>']
+        if count:
+            for row in range(min(8, int(h // 8))):
+                for col in range(2):
+                    if (week * 3 + day + row + col) % 3 == 0: continue      # some rooms are dark
+                    color = "#e8c53a" if (week + row * 2 + col) % 4 else "#7fb2ff"
+                    blink = f'class="tw" style="animation-delay:-{(week + row) % 5}s;animation-duration:5s"' if (week + day + row) % 9 == 0 else ""
+                    g.append(R(round(x + 1.2 + col * 2.9, 1), round(t + 3 + row * 7, 1), 1.8, 2.6, color, blink))
+        if count >= 10:
+            g.append(R(round(x + 5, 1), round(t - 8, 1), 2, 6, "#8a96ad") + R(round(x + 5, 1), round(t - 10, 1), 2, 2, "#f85149", 'class="bk"'))
+        g.append('</g>')
+        B.append("".join(g))
 
-        B.append(f'<g class="city-tower" style="animation-delay:{lift_delay:.3f}s">')
-        # Soft ground shadow.
-        B.append(f'<polygon points="{x-1},{base_y} {x+width+depth+2},{base_y-depth*.55} {x+width+depth+5},{base_y-depth*.55+2} {x+2},{base_y+3}" fill="#03070d" opacity=".42"/>')
-        # Front and right faces.
-        B.append(f'<polygon points="{x},{top_y} {x+width},{top_y} {x+width},{base_y} {x},{base_y}" fill="{front}"/>')
-        B.append(f'<polygon points="{x+width},{top_y} {x+width+depth},{top_y-depth*.55} {x+width+depth},{base_y-depth*.55} {x+width},{base_y}" fill="{side}"/>')
-        # Isometric roof, with activity intensity reflected in its glow.
-        B.append(f'<polygon points="{x},{top_y} {x+depth},{top_y-depth*.55} {x+width+depth},{top_y-depth*.55} {x+width},{top_y}" fill="{roof}" opacity="{.34 + level*.64:.2f}"/>')
-        B.append(f'<path d="M{x},{top_y} L{x+depth},{top_y-depth*.55} L{x+width+depth},{top_y-depth*.55}" fill="none" stroke="{roof}" stroke-width=".8" opacity=".8"/>')
-        if count > 0:
-            rows = max(1, min(7, int((height - 3) / 7)))
-            for row in range(rows):
-                wy = top_y + 4 + row * 6.2
-                B.append(R(x + 1.8, wy, 1.65, 2.8, window, f'class="city-window" style="animation-delay:-{(index * .07 + row * .23) % 3:.2f}s"'))
-                if count >= 3:
-                    B.append(R(x + 4.5, wy, 1.5, 2.8, "#65d9ef", f'opacity="{.35 + level*.55:.2f}" class="city-window" style="animation-delay:-{(index * .11 + row * .17) % 3:.2f}s"'))
-        B.append('</g>')
+    # pixel traffic
+    for i, (color, dur) in enumerate([("#d9622b", 11), ("#3ddc84", 14), ("#7fb2ff", 9), ("#e8c53a", 17)]):
+        lane = 242 if i % 2 == 0 else 250
+        way = "drive" if i % 2 == 0 else "drive-back"
+        B.append(f'<g class="car" style="animation:{way} {dur}s linear -{i * 3.1:.1f}s infinite">'
+                 f'{R(124, lane, 11, 5, color)}{R(127, lane - 3, 5, 3, color)}{R(134 if i % 2 == 0 else 123, lane + 1, 2, 2, "#fff6c2")}</g>')
 
-    # Sparse traffic lights along the diagonal avenue add depth without clutter.
-    for i, (x, y, color) in enumerate([(145, 224, "#3ddc84"), (302, 244, "#42d6c5"), (498, 267, "#8c83ed"), (696, 290, "#3ddc84"), (833, 308, "#42d6c5")]):
-        B.append(f'<circle cx="{x}" cy="{y}" r="2.2" fill="{color}" class="city-beacon" style="animation-delay:-{i*.6:.1f}s"/>')
+    B += [pixel_text(f"{total:,}", 32, 306, 4, TEXT),
+          f'<text x="32" y="356" font-family="{FONT}" font-size="12" fill="{MUTED}">CONTRIBUTIONS · {lit} NIGHTS LIT</text>',
+          f'<text x="866" y="382" text-anchor="end" font-family="{FONT}" font-size="10" fill="{MUTED}">@{esc(USER)}</text>']
 
-    B += [
-        '<path d="M30 344 H870" stroke="#263846" stroke-width="1"/>',
-        f'<text x="34" y="36" font-family="{FONT}" font-size="10" fill="{GREEN}" letter-spacing="2">GITHUB / CONTRIBUTION CITY</text>',
-        f'<text x="34" y="314" font-family="{FONT}" font-size="31" font-weight="bold" fill="{TEXT}">{total:,}</text>',
-        f'<text x="36" y="331" font-family="{FONT}" font-size="9" fill="#8b949e" letter-spacing="1">CONTRIBUTIONS IN THE LAST YEAR</text>',
-        f'<text x="866" y="314" text-anchor="end" font-family="{FONT}" font-size="23" font-weight="bold" fill="{GREEN}">{active}</text>',
-        f'<text x="866" y="331" text-anchor="end" font-family="{FONT}" font-size="9" fill="#8b949e" letter-spacing="1">NIGHTS LIT</text>',
-        f'<text x="866" y="371" text-anchor="end" font-family="{FONT}" font-size="9" fill="#607484">@{esc(USER)}</text>',
-        f'<text x="34" y="371" font-family="{FONT}" font-size="9" fill="#607484">ONE TOWER = ONE DAY</text>'
-    ]
-
-    city_css = """
-@keyframes city-rise {
-  0% { opacity: 0; transform: translateY(18px) scale(.72); }
-  65% { opacity: 1; transform: translateY(-2px) scale(1.025); }
-  100% { opacity: 1; transform: translateY(0) scale(1); }
-}
-@keyframes city-breathe {
-  0%, 100% { transform: translateY(0) scaleY(1); }
-  50% { transform: translateY(-1.2px) scaleY(1.025); }
-}
-@keyframes city-window-flicker {
-  0%, 100% { opacity: .55; }
-  42% { opacity: 1; }
-  56% { opacity: .72; }
-}
-@keyframes city-twinkle {
-  0%, 100% { opacity: .18; }
-  50% { opacity: .95; }
-}
-@keyframes city-moon {
-  0%, 100% { opacity: .72; transform: scale(.96); }
-  50% { opacity: 1; transform: scale(1.06); }
-}
-@keyframes city-beacon {
-  0%, 100% { opacity: .35; }
-  50% { opacity: 1; }
-}
-.city-tower {
-  opacity: 0;
-  transform-box: fill-box;
-  transform-origin: center bottom;
-  animation: city-rise 1.15s cubic-bezier(.18,.72,.22,1) both, city-breathe 8s ease-in-out 1.15s infinite;
-}
-.city-window { animation: city-window-flicker 3.6s ease-in-out infinite; }
-.city-star { animation: city-twinkle 3.2s ease-in-out infinite; }
-.moon-glow { transform-origin: 770px 76px; animation: city-moon 7s ease-in-out infinite; }
-.city-beacon { animation: city-beacon 2.8s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) {
-  .city-tower, .city-window, .city-star, .moon-glow, .city-beacon { animation: none !important; opacity: 1; }
-}
+    css = """
+@keyframes wave{0%{transform:scaleY(.07)}11%{transform:scaleY(1.07)}15%,80%{transform:scaleY(1)}91%,100%{transform:scaleY(.07)}}
+@keyframes drive{0%{transform:translate(0,0);opacity:0}6%,94%{opacity:1}100%{transform:translate(714px,117px);opacity:0}}
+@keyframes drive-back{0%{transform:translate(714px,117px);opacity:0}6%,94%{opacity:1}100%{transform:translate(0,0);opacity:0}}
+.tower{animation:wave 12s ease-in-out infinite;transform-box:fill-box;transform-origin:center bottom}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
 """
-    return svg(900, 390, "".join(B), city_css)
+    return svg(900, 390, "".join(B), css)
 
 def render(q):
     global USER
