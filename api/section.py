@@ -28,7 +28,7 @@ FALLBACK = dict(followers=24, repos=22, stars=12, commits=900, prs=36, best=54, 
          "IntelliCache: feat(stage-3.8b.1):", "IntelliCache: feat(stage-3.8b.1):", "IntelliCache: docs(stage-3.8b): d"],
     weeks=None)
 
-import time
+import time, random
 _CACHE = {}
 def http(url, body=None):
     key = (url, body)
@@ -430,79 +430,131 @@ def activity(d):
     return svg(900, 220, "".join(B))
 
 def night_city(d):
-    """A year of contributions as a looping isometric pixel city, in the studio palette."""
+    """Isometric pixel city with a day/night cycle; doubles as the stats banner."""
     parsed = []
     for date, count in d.get("city_days") or []:
         try: parsed.append((dt.date.fromisoformat(date), max(0, int(count))))
         except (TypeError, ValueError): continue
-    parsed.sort()
-    frame = (R(0, 0, 900, 390, CARD, 'rx="12"')
-             + f'<rect x="1" y="1" width="898" height="388" rx="12" fill="none" stroke="{LINE}" stroke-width="2"/>'
-             + f'<text x="32" y="40" font-family="{FONT}" font-size="14" fill="{GREEN}">&gt; CONTRIBUTION CITY</text>')
-    if not parsed:
-        return svg(900, 390, frame + f'<text x="32" y="205" font-family="{FONT}" font-size="16" fill="{TEXT}">Contribution data is temporarily unavailable.</text>')
-    parsed = parsed[-371:]
-    total = sum(c for _, c in parsed); lit = sum(1 for _, c in parsed if c)
-    B = [frame]
+    parsed.sort(); parsed = parsed[-371:]
+    W, H, CYCLE = 900, 440, 48
+    lit = sum(1 for _, c in parsed if c)
 
-    # pixel stars and the same square moon as the room window
-    for i in range(46):
-        B.append(R((i * 173 + 37) % 850 + 24, (i * 71 + 19) % 110 + 54, 2 + (i % 7 == 0), 2 + (i % 7 == 0), "#e6edf3",
+    # the cycle opens at the current Mumbai time, then runs a full day every 48 s
+    ist = dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30)))
+    delay = (ist.hour * 3600 + ist.minute * 60 + ist.second) / 86400 * CYCLE
+
+    def iso(week, day, lift=0):                      # week axis down-right, day axis down-left
+        return (108 + week * 13 - day * 8, 132 + week * 4.2 + day * 4.4 - lift)
+
+    def poly(points, fill="", extra=""):
+        pts = " ".join(f"{x:.1f},{y:.1f}" for x, y in points)
+        paint = f'fill="{fill}" ' if fill else ""
+        return f'<polygon points="{pts}" {paint}{extra}/>'
+
+    def box(w0, d0, w1, d1, h, top, front, side, lift=0, cls=("", "")):
+        a, b, c, e = (w0, d0), (w1, d0), (w1, d1), (w0, d1)
+        up = lambda p: iso(*p, lift=lift + h); down = lambda p: iso(*p, lift=lift)
+        return (poly([up(e), up(c), down(c), down(e)], front, cls[0]) + poly([up(c), up(b), down(b), down(c)], side, cls[1])
+                + poly([up(a), up(b), up(c), up(e)], top))
+
+    B = [f'<clipPath id="card"><rect width="{W}" height="{H}" rx="12"/></clipPath><g clip-path="url(#card)">',
+         R(0, 0, W, H, "#0d1224", 'class="cy sky"')]
+
+    # stars: faint field, plus one gold star for every GitHub star you have
+    B.append('<g class="cy night">')
+    sky = random.Random(5)
+    for i in range(60):
+        B.append(R(sky.randrange(12, 888), sky.randrange(10, 190), 2, 2, "#e6edf3",
                    f'class="tw" style="animation-delay:-{(i * 0.37) % 4:.2f}s;animation-duration:{2 + i % 4}s"'))
-    B += [R(800, 42, 40, 40, "#f3ead0"), R(808, 34, 24, 8, "#f3ead0"), R(808, 82, 24, 8, "#f3ead0"), R(792, 50, 8, 24, "#f3ead0"), R(840, 50, 8, 24, "#f3ead0"),
-          R(808, 50, 8, 8, "#d8cfae"), R(824, 66, 8, 8, "#d8cfae")]
+    for i in range(min(d["stars"], 40)):
+        x, y = 390 + (i * 97) % 480, 22 + (i * 53) % 105
+        B.append(f'<g class="tw" style="animation-delay:-{i * 0.6:.1f}s">{R(x, y - 3, 3, 9, "#ffd84a")}{R(x - 3, y, 9, 3, "#ffd84a")}</g>')
+    B.append('</g>')
 
-    # ground slab and avenue
-    B += ['<polygon points="96,181 785,291 850,347 156,237" fill="#0d1117"/>',
-          '<polygon points="120,241 852,361 852,374 120,254" fill="#1b2033"/>',
-          f'<path d="M120 247.5 L852 367.5" stroke="#8a96ad" stroke-width="1.5" stroke-dasharray="8 10" class="dh" fill="none"/>']
+    # sun and pixel moon share one arc
+    def orb(color, spot):
+        return (R(-20, -20, 40, 40, color) + R(-12, -28, 24, 8, color) + R(-12, 20, 24, 8, color)
+                + R(-28, -12, 8, 24, color) + R(20, -12, 8, 24, color) + R(-12, -12, 8, 8, spot) + R(4, 4, 8, 8, spot))
+    B += [f'<g class="cy sun" opacity="0">{orb("#ffd84a", "#f5b92e")}</g>',
+          f'<g class="cy moon" transform="translate(690,62)">{orb("#f3ead0", "#d8cfae")}</g>']
 
-    # towers: drawn back row to front row, animated by week so a build/collapse wave rolls across
-    cells = sorted(((i % 7, i // 7, c) for i, (_, c) in enumerate(parsed)))
-    for day, week, count in cells:
-        x = 104 + week * 13 + day * 8.7; y = 184 + week * 2.15 + day * 8.1
-        h = 4 + min(count, 16) * 4.2; t = y - h
+    # pull request blimp
+    label = f'{d["prs"]:,} PULL REQUESTS'
+    bw = len(label) * 8 + 20
+    B.append(f'<g class="blimp" transform="translate(470,120)">{R(0, 4, 56, 18, "#d9622b")}{R(6, 0, 44, 26, "#d9622b")}{R(20, 26, 16, 6, "#8a96ad")}'
+             f'{R(-8, 2, 8, 22, "#f0b070")}{R(-22 - bw, 12, bw, 1, "#8a96ad")}{R(-22 - bw, 3, bw, 20, "#f3ead0")}'
+             f'<text x="{-22 - bw / 2}" y="17" text-anchor="middle" font-family="{FONT}" font-size="12" font-weight="bold" fill="#3b2f1e">{label}</text></g>')
+
+    # rectangular island with thickness, then the road on its front edge
+    B.append(box(-1, -0.6, 54, 10, 12, "#161d29", "#2b3245", "#222839", lift=-12))
+    B.append(poly([iso(-1, 7.6), iso(54, 7.6), iso(54, 9.6), iso(-1, 9.6)], "#2a3142"))
+    (x1, y1), (x2, y2) = iso(-1, 8.6), iso(54, 8.6)
+    B.append(f'<path d="M{x1:.1f} {y1:.1f} L{x2:.1f} {y2:.1f}" stroke="#aab4c8" stroke-width="1.2" stroke-dasharray="7 9" fill="none" class="dh"/>')
+
+    # towers, back to front; a build / flatten wave rolls along the weeks
+    cells = sorted(((i // 7, i % 7, c) for i, (_, c) in enumerate(parsed)), key=lambda t: iso(t[0], t[1])[1])
+    for week, day, count in cells:
+        h = 3 + min(count, 16) * 4.1
+        g = [f'<g class="tower" style="animation-delay:{week * 0.075 - 12:.3f}s">']
         if count:
-            lvl = 0 if count < 3 else 1 if count < 6 else 2 if count < 10 else 3
-            roof = ["#006d32", "#26a641", "#39d353", "#9dffbf"][lvl]
-            front, side = "#202744", "#151a2d"
-        else:
-            roof, front, side = "#232b3b", "#161b27", "#10141e"
-        g = [f'<g class="tower" style="animation-delay:{week * 0.075 - 12:.3f}s">',
-             f'<polygon points="{x:.1f},{t:.1f} {x+7:.1f},{t:.1f} {x+7:.1f},{y:.1f} {x:.1f},{y:.1f}" fill="{front}"/>',
-             f'<polygon points="{x+7:.1f},{t:.1f} {x+12:.1f},{t-3:.1f} {x+12:.1f},{y-3:.1f} {x+7:.1f},{y:.1f}" fill="{side}"/>',
-             f'<polygon points="{x:.1f},{t:.1f} {x+5:.1f},{t-3:.1f} {x+12:.1f},{t-3:.1f} {x+7:.1f},{t:.1f}" fill="{roof}"/>']
-        if count:
+            roof = ["#1f9d4c", "#2fc45c", "#52e07c", "#b4ffd0"][0 if count < 3 else 1 if count < 6 else 2 if count < 10 else 3]
+            g.append(box(week, day, week + .8, day + .8, h, roof, "#202744", "#151a2d", cls=('class="cy face"', 'class="cy side"')))
+            g.append('<g class="cy night">')
             for row in range(min(8, int(h // 8))):
-                for col in range(2):
-                    if (week * 3 + day + row + col) % 3 == 0: continue      # some rooms are dark
-                    color = "#e8c53a" if (week + row * 2 + col) % 4 else "#7fb2ff"
-                    blink = f'class="tw" style="animation-delay:-{(week + row) % 5}s;animation-duration:5s"' if (week + day + row) % 9 == 0 else ""
-                    g.append(R(round(x + 1.2 + col * 2.9, 1), round(t + 3 + row * 7, 1), 1.8, 2.6, color, blink))
-        if count >= 10:
-            g.append(R(round(x + 5, 1), round(t - 8, 1), 2, 6, "#8a96ad") + R(round(x + 5, 1), round(t - 10, 1), 2, 2, "#f85149", 'class="bk"'))
+                for col, u in enumerate((.18, .55)):
+                    if (week * 3 + day + row + col) % 3 == 0: continue
+                    x, y = iso(week + u, day + .8, h - 3 - row * 8)
+                    g.append(R(round(x, 1), round(y, 1), 1.8, 2.8, "#ffd84a" if (week + row * 2 + col) % 4 else "#7fdcff"))
+            g.append('</g>')
+            if count >= 10:
+                x, y = iso(week + .4, day + .4, h)
+                g.append(R(round(x, 1), round(y - 7, 1), 1.6, 7, "#aab4c8") + R(round(x - .5, 1), round(y - 10, 1), 3, 3, "#ff5d5d", 'class="bk"'))
+        else:
+            g.append(poly([iso(week, day), iso(week + .8, day), iso(week + .8, day + .8), iso(week, day + .8)], "#2a3344"))
         g.append('</g>')
         B.append("".join(g))
 
-    # pixel traffic
-    for i, (color, dur) in enumerate([("#d9622b", 11), ("#3ddc84", 14), ("#7fb2ff", 9), ("#e8c53a", 17)]):
-        lane = 242 if i % 2 == 0 else 250
-        way = "drive" if i % 2 == 0 else "drive-back"
-        B.append(f'<g class="car" style="animation:{way} {dur}s linear -{i * 3.1:.1f}s infinite">'
-                 f'{R(124, lane, 11, 5, color)}{R(127, lane - 3, 5, 3, color)}{R(134 if i % 2 == 0 else 123, lane + 1, 2, 2, "#fff6c2")}</g>')
+    # isometric traffic
+    dx, dy = 55 * 13, 55 * 4.2
+    for i, color in enumerate(["#d9622b", "#3ddc84", "#7fb2ff", "#e8c53a"]):
+        lane, way = (7.8, "normal") if i % 2 == 0 else (8.9, "reverse")
+        B.append(f'<g style="animation:drive {13 + i * 3}s linear -{i * 4.3:.1f}s infinite {way}">'
+                 f'{box(-1, lane, -0.1, lane + .6, 5, color, color, "#1b2033", lift=2)}</g>')
 
-    B += [pixel_text(f"{total:,}", 32, 306, 4, TEXT),
-          f'<text x="32" y="356" font-family="{FONT}" font-size="12" fill="{MUTED}">CONTRIBUTIONS · {lit} NIGHTS LIT</text>',
-          f'<text x="866" y="382" text-anchor="end" font-family="{FONT}" font-size="10" fill="{MUTED}">@{esc(USER)}</text>']
+    # stat plate: each number gets the icon of its element in the scene
+    B += [R(20, 290, 344, 132, "#0d1117", 'rx="8" opacity="0.9"'), f'<rect x="20" y="290" width="344" height="132" rx="8" fill="none" stroke="{LINE}" stroke-width="2"/>']
+    icons = [R(0, 6, 5, 12, "#52e07c") + R(7, 0, 5, 18, "#52e07c"),
+             R(3, 0, 3, 18, "#d9622b") + R(9, 6, 3, 12, "#d9622b") + R(3, 0, 9, 3, "#d9622b"),
+             R(5, 1, 4, 16, "#ffd84a") + R(0, 6, 14, 5, "#ffd84a"),
+             R(4, 0, 5, 6, "#ff5d5d") + R(1, 6, 11, 11, "#ff8a3d") + R(4, 10, 5, 7, "#ffd84a")]
+    stats = [(f'{d["year"]:,}', "CONTRIBUTIONS"), (f'{d["prs"]:,}', "PULL REQUESTS"), (f'{d["stars"]:,}', "STARS"), (f'{d["best"]}D', "BEST STREAK")]
+    for i, ((value, name), icon) in enumerate(zip(stats, icons)):
+        x, y = 38 + (i % 2) * 172, 304 + (i // 2) * 58
+        B += [f'<g transform="translate({x},{y + 2})">{icon}</g>', pixel_text(value, x + 24, y, 3, TEXT),
+              f'<text x="{x + 24}" y="{y + 38}" font-family="{FONT}" font-size="11" fill="{MUTED}" letter-spacing="1">{name}</text>']
 
-    css = """
-@keyframes wave{0%{transform:scaleY(.07)}11%{transform:scaleY(1.07)}15%,80%{transform:scaleY(1)}91%,100%{transform:scaleY(.07)}}
-@keyframes drive{0%{transform:translate(0,0);opacity:0}6%,94%{opacity:1}100%{transform:translate(714px,117px);opacity:0}}
-@keyframes drive-back{0%{transform:translate(714px,117px);opacity:0}6%,94%{opacity:1}100%{transform:translate(0,0);opacity:0}}
-.tower{animation:wave 12s ease-in-out infinite;transform-box:fill-box;transform-origin:center bottom}
-@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+    B += [R(20, 16, 190, 28, "#0d1117", 'rx="6" opacity="0.85"'),
+          f'<text x="32" y="35" font-family="{FONT}" font-size="14" fill="{GREEN}">&gt; CONTRIBUTION CITY</text>',
+          R(728, 404, 156, 24, "#0d1117", 'rx="6" opacity="0.85"'),
+          f'<text x="872" y="420" text-anchor="end" font-family="{FONT}" font-size="11" fill="#e6edf3">{lit} NIGHTS LIT</text>', '</g>']
+
+    css = f"""
+@keyframes sky{{0%,20%{{fill:#0d1224}}27%{{fill:#b9664c}}36%,64%{{fill:#4a86c5}}75%{{fill:#75466f}}84%,100%{{fill:#0d1224}}}}
+@keyframes face{{0%,22%{{fill:#202744}}36%,64%{{fill:#66759f}}80%,100%{{fill:#202744}}}}
+@keyframes side{{0%,22%{{fill:#151a2d}}36%,64%{{fill:#47547a}}80%,100%{{fill:#151a2d}}}}
+@keyframes night{{0%,22%{{opacity:1}}34%,66%{{opacity:.08}}80%,100%{{opacity:1}}}}
+@keyframes sun{{0%,24%{{transform:translate(400px,200px);opacity:0}}30%{{opacity:1}}50%{{transform:translate(640px,58px)}}70%{{opacity:1}}76%,100%{{transform:translate(880px,200px);opacity:0}}}}
+@keyframes moon{{0%{{transform:translate(640px,58px);opacity:1}}20%{{opacity:1}}26%{{transform:translate(880px,200px);opacity:0}}27%,73%{{transform:translate(400px,200px);opacity:0}}80%{{opacity:1}}100%{{transform:translate(640px,58px);opacity:1}}}}
+@keyframes wave{{0%{{transform:scaleY(.08)}}11%{{transform:scaleY(1.07)}}15%,80%{{transform:scaleY(1)}}91%,100%{{transform:scaleY(.08)}}}}
+@keyframes drive{{0%{{transform:translate(0,0);opacity:0}}6%,92%{{opacity:1}}100%{{transform:translate({dx - 12}px,{dy - 4:.0f}px);opacity:0}}}}
+@keyframes blimp{{from{{transform:translate(-80px,112px)}}to{{transform:translate(1130px,112px)}}}}
+.cy{{animation-duration:{CYCLE}s;animation-timing-function:linear;animation-iteration-count:infinite;animation-delay:-{delay:.2f}s}}
+.sky{{animation-name:sky}}.face{{animation-name:face}}.side{{animation-name:side}}.night{{animation-name:night}}.sun{{animation-name:sun}}.moon{{animation-name:moon}}
+.blimp{{animation:blimp 30s linear -12s infinite}}
+.tower{{animation:wave 12s ease-in-out infinite;transform-box:fill-box;transform-origin:center bottom}}
+@media (prefers-reduced-motion:reduce){{*{{animation:none!important}}}}
 """
-    return svg(900, 390, "".join(B), css)
+    return svg(W, H, "".join(B), css)
 
 def render(q):
     global USER
@@ -520,7 +572,7 @@ def render(q):
             log.result()
         return room(d, weather_data)
     load_core(d)
-    if sec == "city": return night_city(d)
+    if sec == "city": load_years(d); return night_city(d)
     if sec == "about": return about(d)
     if sec == "hud": load_years(d); return hud(d)
     if sec == "card": return card(d, int(q.get("i", 0)))
