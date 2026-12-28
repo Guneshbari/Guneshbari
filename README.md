@@ -2,7 +2,7 @@
 
 <img width="100%" alt="About Gunesh Bari" src="https://guneshbari-readme-server.vercel.app/api/section?section=about&username=guneshbari">
 
-<img width="100%" alt="Contributions, pull requests, stars and best streak" src="https://guneshbari-readme-server.vercel.app/api/section?section=hud&username=guneshbari">
+<img width="100%" alt="Contribution city: yearly contributions, pull requests, stars and best streak" src="https://guneshbari-readme-server.vercel.app/api/section?section=city&username=guneshbari">
 
 <img width="100%" alt="Projects" src="https://guneshbari-readme-server.vercel.app/api/section?section=header&title=Projects">
 
@@ -12,8 +12,6 @@
 <a href="https://github.com/Guneshbari/AEGIS"><img width="49%" alt="AEGIS" src="https://guneshbari-readme-server.vercel.app/api/section?section=card&i=2&username=guneshbari"></a>
 <a href="https://github.com/Guneshbari/IntelliCache"><img width="49%" alt="IntelliCache" src="https://guneshbari-readme-server.vercel.app/api/section?section=card&i=3&username=guneshbari"></a>
 </p>
-
-<img width="100%" alt="A year of GitHub contributions as an isometric night city, with each tower representing one day" src="https://guneshbari-readme-server.vercel.app/api/section?section=city&username=guneshbari">
 
 <img width="100%" alt="Connect with Gunesh Bari" src="https://guneshbari-readme-server.vercel.app/api/section?section=header&title=Connect">
 
