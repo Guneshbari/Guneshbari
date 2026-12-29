@@ -68,6 +68,7 @@ jobs:
           streak_days.append(((today - section.dt.timedelta(days=1)).isoformat(), 0))
           assert section.streaks(streak_days) == (56, 56)
 
+          section.sun_state = lambda: {"el": -10, "moon": 0.25}
           section.weather = lambda: (False, "cloud")
           room_svg = section.room(dict(section.FALLBACK, log=["abc1234 sample commit"]))
           assert "$ git log --oneline" in room_svg
@@ -78,6 +79,7 @@ jobs:
           assert ">z</text>" in room_svg
           ET.fromstring(room_svg)
 
+          section.sun_state = lambda: {"el": 10, "moon": 0.25}
           section.weather = lambda: (True, "clear")
           day_room_svg = section.room(dict(section.FALLBACK, log=["abc1234 sample commit"]))
           assert "cat-walk" in day_room_svg
