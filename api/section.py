@@ -534,6 +534,13 @@ def night_city(d, weather_data=None, now=None):
             x, y = sky_spot()
             B.append(R(x, y - 20, 2, 9, "#9cc4ff", f'class="rn" style="animation-delay:-{i * 0.13 % 1.1:.2f}s"'))
 
+    # the bay: water fills everything below the island
+    water = blend([(-6, "#101c3a"), (10, "#2c6391")], el)
+    foam = blend([(-6, "#2d4470"), (10, "#8fc3e8")], el)
+    B.append(poly([(0, 214), iso(-1, 10), iso(54, 10), (900, 432), (900, H), (0, H)], water))
+    for i, (x, y) in enumerate([(120, 300), (175, 340), (24, 262), (420, 390), (500, 420), (610, 452), (130, 466), (360, 452), (850, 464), (445, 440)]):
+        B.append(f'<g class="swell" style="animation-delay:-{i * 0.7:.1f}s">{R(x, y, 14, 2, foam)}{R(x + 18, y + 3, 8, 2, foam)}</g>')
+
     # island and road
     B.append(box(-1, -0.6, 54, 10, 12, "#161d29", "#2b3245", "#222839", lift=-12))
     B.append(poly([iso(-1, 7.6), iso(54, 7.6), iso(54, 9.6), iso(-1, 9.6)], "#2a3142"))
@@ -566,19 +573,51 @@ def night_city(d, weather_data=None, now=None):
         lane, way = (7.8, "normal") if i % 2 == 0 else (8.9, "reverse")
         B.append(f'<g style="animation:drive {13 + i * 3}s linear -{i * 4.3:.1f}s infinite {way}">{box(-1, lane, -0.1, lane + .6, 5, color, color, "#1b2033", lift=2)}</g>')
 
-    # one tidy header: title, local time, four stats in equal columns
-    B += [R(0, 0, W, 92, "#111820"), R(0, 91, W, 2, LINE),
-          f'<text x="24" y="23" font-family="{FONT}" font-size="14" fill="{GREEN}">&gt; CONTRIBUTION CITY</text>',
-          f'<text x="876" y="23" text-anchor="end" font-family="{FONT}" font-size="12" fill="{MUTED}">{CITY.upper()} {sun["now"]:%H:%M} · {sun["name"]}</text>']
-    stats = [(f'{d["year"]:,}', "CONTRIBUTIONS"), (f'{d["prs"]:,}', "PULL REQUESTS"), (f'{d["stars"]:,}', "STARS"), (f'{d["best"]}D', "BEST STREAK")]
-    for i, (value, label) in enumerate(stats):
-        x = 24 + i * 222
-        B += [pixel_text(value, x, 38, 3, TEXT), f'<text x="{x}" y="77" font-family="{FONT}" font-size="11" fill="{MUTED}" letter-spacing="1">{label}</text>']
-    B += [R(16, 440, 150, 24, "#111820", 'rx="6"'), f'<text x="28" y="456" font-family="{FONT}" font-size="11" fill="{TEXT}">{lit} NIGHTS LIT</text>', '</g>']
+    # the stats live in the scene: airship, star, lighthouse and boat
+    ink, cream = "#2b2118", "#f3ead0"
+    def words(x, y, text, size=11, fill=ink):
+        return f'<text x="{x}" y="{y}" text-anchor="middle" font-family="{FONT}" font-size="{size}" font-weight="bold" letter-spacing="1" fill="{fill}">{text}</text>'
+    def number(value, cx, y, scale, fill=ink):
+        return pixel_text(value, cx - len(value) * scale * 3, y, scale, fill)
+
+    # 1. airship towing the contributions flag
+    B += ['<g class="fly"><g class="bob">',
+          '<polygon points="24,14 232,14 232,80 24,80 44,47" fill="#f3ead0"/>', R(24, 14, 208, 4, "#d9622b"), R(24, 76, 208, 4, "#d9622b"),
+          number(f'{d["year"]:,}', 136, 24, 4), words(136, 70, "CONTRIBUTIONS"),
+          R(232, 22, 46, 2, "#c9d3e6"), R(232, 70, 46, 2, "#c9d3e6"),
+          R(292, 16, 76, 58, "#d9622b"), R(280, 24, 100, 42, "#d9622b"), R(380, 34, 10, 22, "#d9622b"), R(268, 14, 16, 18, "#f0b070"), R(268, 58, 16, 18, "#f0b070"),
+          R(296, 22, 60, 5, "#f0b070"), R(312, 74, 4, 6, cream), R(344, 74, 4, 6, cream), R(304, 79, 52, 11, "#6b4a30"),
+          R(312, 82, 7, 5, "#ffd84a"), R(326, 82, 7, 5, "#ffd84a"), R(340, 82, 7, 5, "#ffd84a"), R(390, 30, 3, 30, "#c9d3e6", 'class="bk"'),
+          '</g></g>']
+
+    # 2. a giant gold star
+    star = "802,4 815,32 846,35 823,56 830,87 802,71 774,87 781,56 758,35 789,32"
+    B += [f'<g class="bob" style="animation-delay:-2s"><polygon points="{star}" fill="#ffd84a" stroke="#d99a1e" stroke-width="3"/>',
+          number(f'{d["stars"]:,}', 802, 37, 3), words(802, 68, "STARS", 9), '</g>']
+
+    # 3. lighthouse flying the streak
+    B += [R(16, 436, 104, 14, "#5d6478"), R(28, 424, 80, 12, "#747c92"),
+          '<polygon points="46,424 90,424 82,340 54,340" fill="#f3ead0"/>', '<polygon points="49,396 87,396 85,374 51,374" fill="#d9622b"/>',
+          R(50, 336, 36, 6, "#2b3245"), R(56, 316, 24, 20, "#ffd84a", 'class="pl"'), '<polygon points="50,316 86,316 68,300" fill="#d9622b"/>',
+          R(88, 345, 16, 3, "#c9d3e6"), R(98, 340, 108, 62, cream, 'rx="3"'), R(98, 340, 108, 5, "#d9622b"),
+          number(f'{d["best"]}D', 152, 354, 4), words(152, 394, "BEST STREAK")]
+    if el < 3:
+        B.append('<polygon points="56,318 0,296 0,344" fill="#ffd84a" opacity="0.25" class="pl"/>')
+
+    # 4. sailboat carrying pull requests
+    B += ['<g class="bob" style="animation-delay:-1s">', R(304, 366, 4, 76, "#c9d3e6"),
+          R(243, 374, 126, 54, cream), R(243, 374, 126, 4, "#3ddc84"), number(f'{d["prs"]:,}', 306, 385, 3), words(306, 420, "PULL REQUESTS"),
+          '<polygon points="236,438 376,438 354,458 258,458" fill="#a8643a"/>', R(236, 434, 140, 6, "#7a5230"), '</g>']
+
+    B += [f'<text x="420" y="470" font-family="{FONT}" font-size="11" fill="#e6edf3">{CITY.upper()} {sun["now"]:%H:%M} · {sun["name"]} · {lit} NIGHTS LIT</text>', '</g>']
 
     css = f"""
 @keyframes wave{{0%{{transform:scaleY(.08)}}11%{{transform:scaleY(1.07)}}15%,80%{{transform:scaleY(1)}}91%,100%{{transform:scaleY(.08)}}}}
 @keyframes drive{{0%{{transform:translate(0,0);opacity:0}}6%,92%{{opacity:1}}100%{{transform:translate({dx - 12}px,{dy - 4:.0f}px);opacity:0}}}}
+@keyframes fly{{from{{transform:translateX(0)}}to{{transform:translateX(220px)}}}}
+@keyframes bob{{0%,100%{{transform:translateY(0)}}50%{{transform:translateY(5px)}}}}
+@keyframes swell{{0%,100%{{transform:translateX(0)}}50%{{transform:translateX(10px)}}}}
+.fly{{animation:fly 24s ease-in-out infinite alternate}}.bob{{animation:bob 4s ease-in-out infinite}}.swell{{animation:swell 5s ease-in-out infinite}}
 .tower{{animation:wave 12s ease-in-out infinite;transform-box:fill-box;transform-origin:center bottom}}
 @media (prefers-reduced-motion:reduce){{*{{animation:none!important}}}}
 """
