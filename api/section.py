@@ -473,152 +473,176 @@ def activity(d):
     return svg(900, 220, "".join(B))
 
 def night_city(d, weather_data=None, now=None):
-    """Stats banner + isometric city, lit by the real Mumbai sky."""
+    """Contribution island: a city in the sea, lit by the real Mumbai sky. Stats live in the scene."""
     parsed = []
     for date, count in d.get("city_days") or []:
         try: parsed.append((dt.date.fromisoformat(date), max(0, int(count))))
         except (TypeError, ValueError): continue
     parsed.sort(); parsed = parsed[-371:]
-    W, H, TOP = 900, 480, 178
+    W, H, HORIZON = 900, 520, 140
     lit = sum(1 for _, c in parsed if c)
-    sun = sun_state(now); el = sun["el"]
+    sun = sun_state(now); el = sun["el"]; day = el > 0
     wx = (weather_data or (None, "clear"))[1]
-    front = blend([(-6, "#202744"), (10, "#66759f")], el)
-    side = blend([(-6, "#151a2d"), (10, "#47547a")], el)
-    ox, oy = 400 + 460 * sun["frac"], 150 - 32 * math.sin(math.pi * sun["frac"])
+    mix = lambda night, noon: blend([(-6, night), (10, noon)], el)      # night colour -> day colour
+    ink, cream = "#2b2118", "#f3ead0"
 
-    def iso(week, day, lift=0):
-        return (108 + week * 13 - day * 8, TOP + week * 4.2 + day * 4.4 - lift)
+    def iso(week, d_, lift=0):
+        return (180 + week * 11.6 - d_ * 7.5, 185 + week * 3.8 + d_ * 4.1 - lift)
 
-    def poly(points, fill):
-        return f'<polygon points="{" ".join(f"{x:.1f},{y:.1f}" for x, y in points)}" fill="{fill}"/>'
+    def poly(points, fill, extra=""):
+        return f'<polygon points="{" ".join(f"{x:.1f},{y:.1f}" for x, y in points)}" fill="{fill}" {extra}/>'
 
     def box(w0, d0, w1, d1, h, top, f, sd, lift=0):
         a, b, c, e = (w0, d0), (w1, d0), (w1, d1), (w0, d1)
         up = lambda q: iso(*q, lift=lift + h); down = lambda q: iso(*q, lift=lift)
         return (poly([up(e), up(c), down(c), down(e)], f) + poly([up(c), up(b), down(b), down(c)], sd) + poly([up(a), up(b), up(c), up(e)], top))
 
-    B = [f'<clipPath id="card"><rect width="{W}" height="{H}" rx="12"/></clipPath><g clip-path="url(#card)">', R(0, 0, W, H, blend(SKY, el))]
+    def words(x, y, text, size=9, fill=ink):
+        return f'<text x="{x}" y="{y}" text-anchor="middle" font-family="{FONT}" font-size="{size}" font-weight="bold" fill="{fill}">{text}</text>'
 
-    # anything in the sky stays between the stats bar and the rooftops
+    def number(value, cx, y, fill=ink):
+        return pixel_text(value, cx - len(value) * 6, y, 2, fill)
+
+    B = [f'<clipPath id="card"><rect width="{W}" height="{H}" rx="12"/></clipPath><g clip-path="url(#card)">',
+         R(0, 0, W, HORIZON, blend(SKY, el)), R(0, HORIZON, W, H - HORIZON, mix("#101c3a", "#2c6391")), R(0, HORIZON, W, 3, mix("#2d4470", "#8fc3e8"))]
+
+    # ---------- sky ----------
     rng = random.Random(5)
-    def sky_spot():
-        while True:
-            x = rng.randrange(16, 880)
-            floor = TOP - 80 + max(0, (x - 108) / 13) * 4.2
-            if floor < 106: continue
-            y = rng.randrange(100, int(floor))
-            if abs(x - ox) > 40 or abs(y - oy) > 40: return x, y
-
     if el < -4 and wx != "rain":
-        for i in range(36):
-            x, y = sky_spot()
-            B.append(R(x, y, 2, 2, "#e6edf3", f'class="tw" style="animation-delay:-{i * 0.37 % 4:.2f}s"'))
-        for i in range(min(d["stars"], 30)):          # one gold star per GitHub star
-            x, y = sky_spot()
-            B.append(f'<g class="tw" style="animation-delay:-{i * 0.6:.1f}s">{R(x, y - 3, 3, 9, "#ffd84a")}{R(x - 3, y, 9, 3, "#ffd84a")}</g>')
-
+        for i in range(55):
+            B.append(R(rng.randrange(10, 890), rng.randrange(6, 130), 2, 2, "#e6edf3", f'class="tw" style="animation-delay:-{i * 0.37 % 4:.2f}s"'))
+        B.append(f'<g class="shoot">{R(0, 0, 22, 2, "#ffffff")}{R(22, 0, 4, 2, "#ffd84a")}</g>')
+    ox, oy = 90 + 720 * sun["frac"], 100 - 34 * math.sin(math.pi * sun["frac"])
     if sun["up"]:
-        B.append(f'<g transform="translate({ox:.0f},{oy:.0f})">' + R(-14, -14, 28, 28, "#ffd84a") + R(-8, -20, 16, 6, "#ffd84a") + R(-8, 14, 16, 6, "#ffd84a")
-                 + R(-20, -8, 6, 16, "#ffd84a") + R(14, -8, 6, 16, "#ffd84a") + '</g>')
+        B.append(f'<circle cx="{ox:.0f}" cy="{oy:.0f}" r="27" fill="#ffd84a" opacity="0.25" class="pl"/>'
+                 + f'<g transform="translate({ox:.0f},{oy:.0f})">' + R(-12, -12, 24, 24, "#ffd84a") + R(-7, -17, 14, 5, "#ffd84a") + R(-7, 12, 14, 5, "#ffd84a")
+                 + R(-17, -7, 5, 14, "#ffd84a") + R(12, -7, 5, 14, "#ffd84a") + '</g>')
     else:
-        B.append(moon_pixels(round(ox), round(oy), sun["moon"]))
-
-    if wx in ("cloud", "rain"):
-        cc = blend([(-6, "#3a4260"), (10, "#d5deee")], el)
-        for k, (x, y) in enumerate([(300, 108), (560, 100), (760, 164)]):
-            if abs(x - ox) > 80 or wx == "rain":
-                B.append(f'<g class="cl" style="animation-duration:{22 + k * 5}s">{R(x, y, 56, 12, cc)}{R(x + 12, y - 8, 30, 8, cc)}</g>')
+        B.append(moon_pixels(round(ox), round(oy), sun["moon"], 3))
+    cloud = mix("#343c5c", "#e8eef8")
+    for k in range(7 if wx in ("cloud", "rain") else 4):
+        x, y, s_ = (40 + k * 197) % 820, 22 + (k * 41) % 88, 1 + (k % 3) * 0.25
+        B.append(f'<g class="cl" style="animation-duration:{20 + k * 4}s;animation-delay:-{k * 7}s"><g transform="translate({x},{y}) scale({s_})">'
+                 f'{R(0, 8, 54, 10, cloud)}{R(8, 2, 22, 8, cloud)}{R(24, -3, 18, 12, cloud)}</g></g>')
+    if day and wx != "rain":
+        def bird(x, y):
+            up = R(x, y, 4, 2, ink) + R(x + 4, y + 2, 4, 2, ink) + R(x + 8, y, 4, 2, ink)
+            flat = R(x, y + 3, 4, 2, ink) + R(x + 4, y + 2, 4, 2, ink) + R(x + 8, y + 3, 4, 2, ink)
+            return f'<g class="flap">{up}</g><g class="flap" style="animation-delay:-.3s">{flat}</g>'
+        for k, (y, dur) in enumerate([(74, 26), (112, 34)]):
+            B.append(f'<g class="across" style="animation-duration:{dur}s;animation-delay:-{6 + k * 13}s">{bird(0, y)}{bird(20, y + 9)}{bird(38, y - 4)}</g>')
+        # hot-air balloon
+        B.append('<g class="bob" style="animation-delay:-2s">' + R(846, 68, 30, 34, "#e8657a") + R(840, 74, 42, 22, "#e8657a") + R(856, 68, 10, 34, "#ffd84a")
+                 + R(854, 102, 2, 9, ink) + R(866, 102, 2, 9, ink) + R(853, 110, 16, 9, "#7a5230") + '</g>')
     if wx == "rain":
-        for i in range(34):
-            x, y = sky_spot()
-            B.append(R(x, y - 20, 2, 9, "#9cc4ff", f'class="rn" style="animation-delay:-{i * 0.13 % 1.1:.2f}s"'))
-
-    # the bay: water fills everything below the island
-    water = blend([(-6, "#101c3a"), (10, "#2c6391")], el)
-    foam = blend([(-6, "#2d4470"), (10, "#8fc3e8")], el)
-    B.append(poly([(0, 214), iso(-1, 10), iso(54, 10), (900, 432), (900, H), (0, H)], water))
-    for i, (x, y) in enumerate([(120, 300), (175, 340), (24, 262), (420, 390), (500, 420), (610, 452), (130, 466), (360, 452), (850, 464), (445, 440)]):
+        for i in range(50):
+            B.append(R(rng.randrange(10, 890), rng.randrange(10, 130), 2, 9, "#9cc4ff", f'class="rn" style="animation-delay:-{i * 0.13 % 1.1:.2f}s"'))
+    foam = mix("#2d4470", "#8fc3e8")
+    for i, (x, y) in enumerate([(40, 180), (620, 168), (810, 190), (850, 300), (790, 250), (30, 300), (200, 480), (420, 440), (560, 490), (690, 470), (335, 400), (60, 232)]):
         B.append(f'<g class="swell" style="animation-delay:-{i * 0.7:.1f}s">{R(x, y, 14, 2, foam)}{R(x + 18, y + 3, 8, 2, foam)}</g>')
 
-    # island and road
-    B.append(box(-1, -0.6, 54, 10, 12, "#161d29", "#2b3245", "#222839", lift=-12))
-    B.append(poly([iso(-1, 7.6), iso(54, 7.6), iso(54, 9.6), iso(-1, 9.6)], "#2a3142"))
-    (x1, y1), (x2, y2) = iso(-1, 8.6), iso(54, 8.6)
-    B.append(f'<path d="M{x1:.1f} {y1:.1f} L{x2:.1f} {y2:.1f}" stroke="#aab4c8" stroke-width="1.2" stroke-dasharray="7 9" fill="none" class="dh"/>')
+    # ---------- island: surf, cliff, beach, grass ----------
+    coast = [(-4, 2), (-2, -2.5), (8, -3.2), (20, -2.4), (33, -3.4), (46, -2.6), (55, -2), (58, 3), (57.5, 9), (55, 13), (44, 14.2), (30, 13), (18, 14.4), (6, 13.2), (-1, 13.8), (-4, 9)]
+    grow = lambda k: [iso(27 + (w - 27) * (1 + k / 31), 5.5 + (q - 5.5) * (1 + k / 9)) for w, q in coast]
+    shore = grow(0)
+    B += [poly([(x, y + 9) for x, y in grow(1.3)], foam, 'opacity="0.55" class="pl"'), poly([(x, y + 9) for x, y in shore], mix("#4a3b2a", "#a9845a")),
+          poly(shore, mix("#6b5a40", "#e6cb8f")), poly(grow(-1.5), mix("#163524", "#4f9d4a"))]
 
+    def tree(w, q, k=1.0):
+        x, y = iso(w, q); leaf = mix("#1d4a30", "#2f7d3a")
+        return R(round(x - 1.5), round(y - 8 * k), 3, round(8 * k), "#6b4a30") + R(round(x - 6 * k), round(y - 16 * k), round(12 * k), round(9 * k), leaf) + R(round(x - 3 * k), round(y - 20 * k), round(6 * k), round(5 * k), leaf)
+
+    def palm(w, q):
+        x, y = (round(v) for v in iso(w, q)); leaf = mix("#1f5a38", "#3dbd6a")
+        return (f'<g class="sw" style="transform-origin:{x}px {y}px">' + R(x - 2, y - 24, 4, 24, "#8a5a34") + R(x - 14, y - 27, 12, 4, leaf) + R(x + 2, y - 27, 12, 4, leaf)
+                + R(x - 9, y - 32, 8, 5, leaf) + R(x + 1, y - 32, 8, 5, leaf) + R(x - 17, y - 23, 5, 5, leaf) + R(x + 12, y - 23, 5, 5, leaf) + '</g>')
+
+    for i in range(1, 27):
+        B.append(tree(i * 2.05, -1.9 - (i % 2) * 0.5, 0.8 + (i % 3) * 0.15))
+
+    # ---------- city ----------
+    B.append(box(-1, -0.6, 54, 10, 4, mix("#161d29", "#313a4c"), "#2b3245", "#222839"))
+    B.append(poly([iso(-1, 7.6, 4), iso(54, 7.6, 4), iso(54, 9.6, 4), iso(-1, 9.6, 4)], "#2a3142"))
+    (x1, y1), (x2, y2) = iso(-1, 8.6, 4), iso(54, 8.6, 4)
+    B.append(f'<path d="M{x1:.1f} {y1:.1f} L{x2:.1f} {y2:.1f}" stroke="#aab4c8" stroke-width="1.2" stroke-dasharray="7 9" fill="none" class="dh"/>')
+    front, side = mix("#202744", "#66759f"), mix("#151a2d", "#47547a")
     cells = sorted(((i // 7, i % 7, c) for i, (_, c) in enumerate(parsed)), key=lambda t: iso(t[0], t[1])[1])
-    for week, day, count in cells:
-        h = 3 + min(count, 16) * 4.1
+    for week, wd, count in cells:
+        h = 3 + min(count, 16) * 3.8
         g = [f'<g class="tower" style="animation-delay:{week * 0.075 - 12:.3f}s">']
         if count:
             roof = ["#1f9d4c", "#2fc45c", "#52e07c", "#b4ffd0"][0 if count < 3 else 1 if count < 6 else 2 if count < 10 else 3]
-            g.append(box(week, day, week + .8, day + .8, h, roof, front, side))
+            g.append(box(week, wd, week + .8, wd + .8, h, roof, front, side, lift=4))
             for row in range(min(8, int(h // 8))):
                 for col, u in enumerate((.18, .55)):
-                    if (week * 3 + day + row + col) % 3 == 0: continue
-                    x, y = iso(week + u, day + .8, h - 3 - row * 8)
-                    glow = ("#ffd84a" if (week + row * 2 + col) % 4 else "#7fdcff") if el < 3 else "#a9c6ee"   # lamps at night, glass by day
-                    g.append(R(round(x, 1), round(y, 1), 1.8, 2.8, glow))
+                    if (week * 3 + wd + row + col) % 3 == 0: continue
+                    x, y = iso(week + u, wd + .8, h + 1 - row * 7.5)
+                    glow = ("#ffd84a" if (week + row * 2 + col) % 4 else "#7fdcff") if el < 3 else "#a9c6ee"
+                    g.append(R(round(x, 1), round(y, 1), 1.6, 2.6, glow))
             if count >= 10:
-                x, y = iso(week + .4, day + .4, h)
-                g.append(R(round(x, 1), round(y - 7, 1), 1.6, 7, "#aab4c8") + R(round(x - .5, 1), round(y - 10, 1), 3, 3, "#ff5d5d", 'class="bk"'))
-        else:
-            g.append(poly([iso(week, day), iso(week + .8, day), iso(week + .8, day + .8), iso(week, day + .8)], "#2a3344"))
+                x, y = iso(week + .4, wd + .4, h + 4)
+                g.append(R(round(x, 1), round(y - 6, 1), 1.5, 6, "#aab4c8") + R(round(x - .5, 1), round(y - 9, 1), 3, 3, "#ff5d5d", 'class="bk"'))
         g.append('</g>')
         B.append("".join(g))
-
-    dx, dy = 55 * 13, 55 * 4.2
+    dx, dy = 55 * 11.6, 55 * 3.8
     for i, color in enumerate(["#d9622b", "#3ddc84", "#7fb2ff", "#e8c53a"]):
         lane, way = (7.8, "normal") if i % 2 == 0 else (8.9, "reverse")
-        B.append(f'<g style="animation:drive {13 + i * 3}s linear -{i * 4.3:.1f}s infinite {way}">{box(-1, lane, -0.1, lane + .6, 5, color, color, "#1b2033", lift=2)}</g>')
+        B.append(f'<g style="animation:drive {15 + i * 3}s linear -{i * 4.3:.1f}s infinite {way}">{box(-1, lane, -0.1, lane + .6, 4, color, color, "#1b2033", lift=5)}</g>')
 
-    # the stats live in the scene: airship, star, lighthouse and boat
-    ink, cream = "#2b2118", "#f3ead0"
-    def words(x, y, text, size=11, fill=ink):
-        return f'<text x="{x}" y="{y}" text-anchor="middle" font-family="{FONT}" font-size="{size}" font-weight="bold" letter-spacing="1" fill="{fill}">{text}</text>'
-    def number(value, cx, y, scale, fill=ink):
-        return pixel_text(value, cx - len(value) * scale * 3, y, scale, fill)
+    # beach life
+    B += [palm(w, q) for w, q in [(1, 12), (9, 12.2), (24, 11.8), (38, 12.4), (50, 11.8), (55.8, 5), (55.5, 1)]]
+    for w, color in [(16, "#e8657a"), (31, "#7fb2ff"), (45, "#ffd84a")]:
+        x, y = (round(v) for v in iso(w, 11.8))
+        B.append(R(x, y - 10, 2, 10, cream) + R(x - 8, y - 13, 18, 4, color) + R(x - 4, y - 16, 10, 3, color))
 
-    # 1. airship towing the contributions flag
-    B += ['<g class="fly"><g class="bob">',
-          '<polygon points="24,14 232,14 232,80 24,80 44,47" fill="#f3ead0"/>', R(24, 14, 208, 4, "#d9622b"), R(24, 76, 208, 4, "#d9622b"),
-          number(f'{d["year"]:,}', 136, 24, 4), words(136, 70, "CONTRIBUTIONS"),
-          R(232, 22, 46, 2, "#c9d3e6"), R(232, 70, 46, 2, "#c9d3e6"),
-          R(292, 16, 76, 58, "#d9622b"), R(280, 24, 100, 42, "#d9622b"), R(380, 34, 10, 22, "#d9622b"), R(268, 14, 16, 18, "#f0b070"), R(268, 58, 16, 18, "#f0b070"),
-          R(296, 22, 60, 5, "#f0b070"), R(312, 74, 4, 6, cream), R(344, 74, 4, 6, cream), R(304, 79, 52, 11, "#6b4a30"),
-          R(312, 82, 7, 5, "#ffd84a"), R(326, 82, 7, 5, "#ffd84a"), R(340, 82, 7, 5, "#ffd84a"), R(390, 30, 3, 30, "#c9d3e6", 'class="bk"'),
-          '</g></g>']
+    # ---------- stats living in the sea ----------
+    # lighthouse on a rock: best streak
+    B += ['<polygon points="8,492 30,462 92,458 126,492" fill="#5d6478"/>', '<polygon points="34,462 76,462 69,380 41,380" fill="#f3ead0"/>',
+          '<polygon points="37,432 73,432 71,410 39,410" fill="#d9622b"/>', R(39, 375, 32, 5, "#2b3245"), R(45, 359, 20, 16, "#ffd84a", 'class="pl"'),
+          '<polygon points="39,359 71,359 55,345" fill="#d9622b"/>']
+    if el < 3: B.append('<polygon points="45,361 0,340 0,386" fill="#ffd84a" opacity="0.25" class="pl"/>')
+    B += ['<g class="tag">', R(72, 388, 80, 36, cream, 'rx="3"'), R(72, 388, 80, 4, "#d9622b"), number(f'{d["best"]}D', 112, 397), words(112, 420, "BEST STREAK"), '</g>']
+    # floating star: GitHub stars
+    B += ['<g class="bob" style="animation-delay:-1.5s"><g class="tag">',
+          '<polygon points="245,392 257,418 285,421 264,440 270,468 245,454 220,468 226,440 205,421 233,418" fill="#ffd84a" stroke="#d99a1e" stroke-width="3"/>',
+          number(f'{d["stars"]:,}', 245, 424), words(245, 449, "STARS", 8), '</g>', R(218, 472, 54, 3, foam), '</g>']
+    # sailboat: pull requests
+    B += ['<g class="cruise"><g class="bob"><g class="tag">', R(759, 182, 3, 62, "#e6edf3"), R(718, 190, 86, 36, cream), R(718, 190, 86, 4, "#3ddc84"),
+          number(f'{d["prs"]:,}', 761, 199), words(761, 222, "PULL REQUESTS"),
+          '<polygon points="712,238 812,238 796,254 728,254" fill="#a8643a"/>', R(712, 235, 100, 4, "#7a5230"), '</g></g></g>']
 
-    # 2. a giant gold star
-    star = "802,4 815,32 846,35 823,56 830,87 802,71 774,87 781,56 758,35 789,32"
-    B += [f'<g class="bob" style="animation-delay:-2s"><polygon points="{star}" fill="#ffd84a" stroke="#d99a1e" stroke-width="3"/>',
-          number(f'{d["stars"]:,}', 802, 37, 3), words(802, 68, "STARS", 9), '</g>']
+    # ---------- airship: crosses the whole sky and turns around at the edges ----------
+    total = f'{d["year"]:,}'
+    def ship(right):
+        hull_x, flag_x = (150, 0) if right else (0, 138)
+        nose, tail = (hull_x + 82, hull_x - 8) if right else (hull_x - 8, hull_x + 82)
+        return ('<g class="tag">' + R(flag_x, 16, 118, 36, cream) + R(flag_x, 16, 118, 4, "#d9622b") + R(flag_x, 48, 118, 4, "#d9622b")
+                + number(total, flag_x + 59, 25) + words(flag_x + 59, 46, "CONTRIBUTIONS")
+                + R(118, 23, 32 if right else 20, 1.5, "#e6edf3") + R(118, 43, 32 if right else 20, 1.5, "#e6edf3")
+                + R(hull_x + 10, 14, 62, 40, "#d9622b") + R(hull_x, 21, 82, 26, "#d9622b") + R(nose, 28, 8, 12, "#d9622b") + R(tail, 12, 10, 14, "#f0b070")
+                + R(tail, 42, 10, 14, "#f0b070") + R(hull_x + 16, 19, 46, 4, "#f0b070") + R(hull_x + 22, 55, 38, 8, "#6b4a30")
+                + R(hull_x + 28, 57, 5, 4, "#ffd84a") + R(hull_x + 39, 57, 5, 4, "#ffd84a") + R(hull_x + 50, 57, 5, 4, "#ffd84a") + '</g>')
+    B += [f'<g class="east">{ship(True)}</g>', f'<g class="west" opacity="0">{ship(False)}</g>']
 
-    # 3. lighthouse flying the streak
-    B += [R(16, 436, 104, 14, "#5d6478"), R(28, 424, 80, 12, "#747c92"),
-          '<polygon points="46,424 90,424 82,340 54,340" fill="#f3ead0"/>', '<polygon points="49,396 87,396 85,374 51,374" fill="#d9622b"/>',
-          R(50, 336, 36, 6, "#2b3245"), R(56, 316, 24, 20, "#ffd84a", 'class="pl"'), '<polygon points="50,316 86,316 68,300" fill="#d9622b"/>',
-          R(88, 345, 16, 3, "#c9d3e6"), R(98, 340, 108, 62, cream, 'rx="3"'), R(98, 340, 108, 5, "#d9622b"),
-          number(f'{d["best"]}D', 152, 354, 4), words(152, 394, "BEST STREAK")]
-    if el < 3:
-        B.append('<polygon points="56,318 0,296 0,344" fill="#ffd84a" opacity="0.25" class="pl"/>')
-
-    # 4. sailboat carrying pull requests
-    B += ['<g class="bob" style="animation-delay:-1s">', R(304, 366, 4, 76, "#c9d3e6"),
-          R(243, 374, 126, 54, cream), R(243, 374, 126, 4, "#3ddc84"), number(f'{d["prs"]:,}', 306, 385, 3), words(306, 420, "PULL REQUESTS"),
-          '<polygon points="236,438 376,438 354,458 258,458" fill="#a8643a"/>', R(236, 434, 140, 6, "#7a5230"), '</g>']
-
-    B += [f'<text x="420" y="470" font-family="{FONT}" font-size="11" fill="#e6edf3">{CITY.upper()} {sun["now"]:%H:%M} · {sun["name"]} · {lit} NIGHTS LIT</text>', '</g>']
+    status = f'{CITY.upper()} {sun["now"]:%H:%M} · {sun["name"]} · {lit} {"DAYS ACTIVE" if day else "NIGHTS LIT"}'
+    B += [R(590, 492, 298, 20, "#111820", 'rx="5" opacity="0.85"'), words(739, 506, status, 11, "#e6edf3"), '</g>']
 
     css = f"""
 @keyframes wave{{0%{{transform:scaleY(.08)}}11%{{transform:scaleY(1.07)}}15%,80%{{transform:scaleY(1)}}91%,100%{{transform:scaleY(.08)}}}}
-@keyframes drive{{0%{{transform:translate(0,0);opacity:0}}6%,92%{{opacity:1}}100%{{transform:translate({dx - 12}px,{dy - 4:.0f}px);opacity:0}}}}
-@keyframes fly{{from{{transform:translateX(0)}}to{{transform:translateX(220px)}}}}
-@keyframes bob{{0%,100%{{transform:translateY(0)}}50%{{transform:translateY(5px)}}}}
+@keyframes drive{{0%{{transform:translate(0,0);opacity:0}}6%,92%{{opacity:1}}100%{{transform:translate({dx - 12:.0f}px,{dy - 4:.0f}px);opacity:0}}}}
+@keyframes east{{0%{{transform:translateX(24px);opacity:1}}49.9%{{transform:translateX(636px);opacity:1}}50%,100%{{transform:translateX(636px);opacity:0}}}}
+@keyframes west{{0%,49.9%{{transform:translateX(636px);opacity:0}}50%{{transform:translateX(636px);opacity:1}}99.9%{{transform:translateX(24px);opacity:1}}100%{{opacity:0}}}}
+@keyframes across{{from{{transform:translateX(-80px)}}to{{transform:translateX(960px)}}}}
+@keyframes flap{{0%,49%{{opacity:1}}50%,100%{{opacity:0}}}}
+@keyframes shoot{{0%,88%{{transform:translate(700px,10px);opacity:0}}90%{{opacity:1}}100%{{transform:translate(520px,90px) rotate(-24deg);opacity:0}}}}
+@keyframes bob{{0%,100%{{transform:translateY(0)}}50%{{transform:translateY(4px)}}}}
+@keyframes cruise{{from{{transform:translateX(-50px)}}to{{transform:translateX(30px)}}}}
 @keyframes swell{{0%,100%{{transform:translateX(0)}}50%{{transform:translateX(10px)}}}}
-.fly{{animation:fly 24s ease-in-out infinite alternate}}.bob{{animation:bob 4s ease-in-out infinite}}.swell{{animation:swell 5s ease-in-out infinite}}
 .tower{{animation:wave 12s ease-in-out infinite;transform-box:fill-box;transform-origin:center bottom}}
+.east{{animation:east 48s linear infinite}}.west{{animation:west 48s linear infinite}}
+.across{{animation:across 30s linear infinite}}.flap{{animation:flap .6s steps(1) infinite}}.shoot{{animation:shoot 9s linear infinite}}
+.bob{{animation:bob 4s ease-in-out infinite}}.cruise{{animation:cruise 26s ease-in-out infinite alternate}}.swell{{animation:swell 5s ease-in-out infinite}}
+@media (max-width:600px){{.tag{{transform:scale(1.25);transform-box:fill-box;transform-origin:center}}}}
 @media (prefers-reduced-motion:reduce){{*{{animation:none!important}}}}
 """
     return svg(W, H, "".join(B), css)
